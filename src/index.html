@@ -6,7 +6,7 @@
   <!-- @CSP -->
   <meta name="referrer" content="no-referrer" />
   <title>نبض المالية — ميزانيتك الشخصية بالجنيه المصري</title>
-  <meta name="description" content="تطبيق شخصي لإدارة الميزانية بالجنيه المصري: متابعة المصروفات، المقارنة الشهرية، حاسبة الادخار والقروض، وخطة سداد الديون. بياناتك تبقى على جهازك." />
+  <meta name="description" content="تطبيق شخصي لإدارة الميزانية بالجنيه المصري: متابعة المصروفات، المقارنة الشهرية، حاسبة الادخار والقروض، وخطة سداد الديون. بياناتك محفوظة في حسابك وتصل إليها من أي جهاز." />
   <meta name="theme-color" content="#F7F3EB" />
   <meta name="color-scheme" content="light dark" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Ctext x='32' y='42' font-size='26' font-family='Arial' font-weight='700' text-anchor='middle' fill='%23fff'%3E%D8%AC%3C/text%3E%3C/svg%3E" />
@@ -16,10 +16,108 @@
   <!-- @STYLES -->
 </head>
 <body class="text-slate-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 min-h-screen flex flex-col">
-  <a href="#mainContent" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:right-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-emerald-500 focus:text-slate-950 focus:font-bold focus:text-xs">تخطي إلى المحتوى الرئيسي</a>
+  <a data-app-shell href="#mainContent" class="hidden sr-only focus:not-sr-only focus:fixed focus:top-3 focus:right-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-emerald-500 focus:text-slate-950 focus:font-bold focus:text-xs">تخطي إلى المحتوى الرئيسي</a>
 
   <!-- إشعارات النظام -->
   <div id="toastContainer" role="status" aria-live="polite" class="fixed bottom-5 left-5 z-50 pointer-events-none flex flex-col gap-2"></div>
+
+
+  <!-- شاشة الدخول: تظهر قبل التطبيق -->
+  <section id="authScreen" aria-labelledby="authAppTitle" class="flex-1 flex items-center justify-center p-4 py-10">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-5">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl nile-crest-badge flex items-center justify-center shadow-md font-extrabold text-sm" aria-hidden="true">ج.م</div>
+        <div>
+          <h1 id="authAppTitle" class="text-lg font-bold text-white">نبض المالية</h1>
+          <p class="text-xs text-slate-400">ميزانيتك الشخصية بالجنيه المصري</p>
+        </div>
+      </div>
+
+      <p id="authMessage" role="alert" class="hidden"></p>
+
+      <div id="authLoading" role="status" class="py-6 flex items-center justify-center gap-3 text-sm text-slate-300">
+        <span class="auth-spinner" aria-hidden="true"></span>
+        <span id="authLoadingText">جارٍ التحميل…</span>
+      </div>
+
+      <form id="signInForm" class="hidden space-y-4" novalidate aria-labelledby="signInTitle">
+        <h2 id="signInTitle" class="text-base font-bold text-white">تسجيل الدخول</h2>
+        <div class="space-y-1.5">
+          <label for="signInEmail" class="block text-xs font-semibold text-slate-300">البريد الإلكتروني</label>
+          <input id="signInEmail" type="email" autocomplete="email" inputmode="email" dir="ltr" required class="min-h-[44px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="space-y-1.5">
+          <label for="signInPassword" class="block text-xs font-semibold text-slate-300">كلمة المرور</label>
+          <input id="signInPassword" type="password" autocomplete="current-password" dir="ltr" required class="min-h-[44px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <button id="signInSubmit" type="submit" class="w-full min-h-[44px] px-4 py-2 rounded-xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">دخول</button>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <button id="showSignUpBtn" type="button" class="min-h-[32px] font-semibold text-sky-300 hover:underline">ليس لديك حساب؟ أنشئ حساباً</button>
+          <button id="showForgotBtn" type="button" class="min-h-[32px] font-semibold text-sky-300 hover:underline">نسيت كلمة المرور؟</button>
+        </div>
+      </form>
+
+      <form id="signUpForm" class="hidden space-y-4" novalidate aria-labelledby="signUpTitle">
+        <h2 id="signUpTitle" class="text-base font-bold text-white">إنشاء حساب جديد</h2>
+        <div class="space-y-1.5">
+          <label for="signUpEmail" class="block text-xs font-semibold text-slate-300">البريد الإلكتروني</label>
+          <input id="signUpEmail" type="email" autocomplete="email" inputmode="email" dir="ltr" required class="min-h-[44px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="space-y-1.5">
+          <label for="signUpPassword" class="block text-xs font-semibold text-slate-300">كلمة المرور (8 أحرف على الأقل)</label>
+          <input id="signUpPassword" type="password" autocomplete="new-password" minlength="8" dir="ltr" required class="min-h-[44px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="space-y-1.5">
+          <label for="signUpPassword2" class="block text-xs font-semibold text-slate-300">تأكيد كلمة المرور</label>
+          <input id="signUpPassword2" type="password" autocomplete="new-password" minlength="8" dir="ltr" required class="min-h-[44px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="flex items-start gap-2.5 text-xs text-slate-300 leading-relaxed">
+          <input id="signUpConsent" type="checkbox" required class="mt-1 w-4 h-4 shrink-0 accent-emerald-500" />
+          <label for="signUpConsent">أوافق على حفظ البيانات المالية التي أُدخلها في حسابي على خوادم Supabase لاستخدامها في هذا التطبيق فقط، وأعلم أنني أستطيع حذف حسابي وكل بياناتي في أي وقت.</label>
+        </div>
+        <button id="signUpSubmit" type="submit" class="w-full min-h-[44px] px-4 py-2 rounded-xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">إنشاء الحساب</button>
+        <button id="showSignInFromSignUpBtn" type="button" class="min-h-[32px] text-xs font-semibold text-sky-300 hover:underline">لديك حساب بالفعل؟ سجّل الدخول</button>
+      </form>
+
+      <form id="forgotForm" class="hidden space-y-4" novalidate aria-labelledby="forgotTitle">
+        <h2 id="forgotTitle" class="text-base font-bold text-white">استعادة كلمة المرور</h2>
+        <p class="text-xs text-slate-400 leading-relaxed">اكتب بريدك الإلكتروني وسنرسل إليك رابطاً لتعيين كلمة مرور جديدة.</p>
+        <div class="space-y-1.5">
+          <label for="forgotEmail" class="block text-xs font-semibold text-slate-300">البريد الإلكتروني</label>
+          <input id="forgotEmail" type="email" autocomplete="email" inputmode="email" dir="ltr" required class="min-h-[44px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <button id="forgotSubmit" type="submit" class="w-full min-h-[44px] px-4 py-2 rounded-xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">إرسال الرابط</button>
+        <button id="showSignInFromForgotBtn" type="button" class="min-h-[32px] text-xs font-semibold text-sky-300 hover:underline">العودة لتسجيل الدخول</button>
+      </form>
+
+      <form id="newPasswordForm" class="hidden space-y-4" novalidate aria-labelledby="newPasswordTitle">
+        <h2 id="newPasswordTitle" class="text-base font-bold text-white">تعيين كلمة مرور جديدة</h2>
+        <div class="space-y-1.5">
+          <label for="newPassword" class="block text-xs font-semibold text-slate-300">كلمة المرور الجديدة (8 أحرف على الأقل)</label>
+          <input id="newPassword" type="password" autocomplete="new-password" minlength="8" dir="ltr" required class="min-h-[44px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="space-y-1.5">
+          <label for="newPassword2" class="block text-xs font-semibold text-slate-300">تأكيد كلمة المرور</label>
+          <input id="newPassword2" type="password" autocomplete="new-password" minlength="8" dir="ltr" required class="min-h-[44px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <button id="newPasswordSubmit" type="submit" class="w-full min-h-[44px] px-4 py-2 rounded-xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">حفظ كلمة المرور</button>
+      </form>
+
+      <div id="authInfo" class="hidden space-y-4">
+        <h2 id="authInfoTitle" class="text-base font-bold text-white"></h2>
+        <p id="authInfoText" class="text-sm text-slate-300 leading-relaxed"></p>
+        <div class="grid gap-2">
+          <button id="authInfoPrimaryBtn" type="button" class="hidden w-full min-h-[44px] px-4 py-2 rounded-xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition"></button>
+          <button id="authInfoSecondaryBtn" type="button" class="hidden w-full min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition"></button>
+        </div>
+      </div>
+
+      <p class="text-[11px] text-slate-400 leading-relaxed border-t border-slate-800 pt-4">
+        بياناتك محفوظة في حسابك على خوادم Supabase. لوحة الإدارة في التطبيق تعرض بريد كل حساب وتواريخ التسجيل والاستخدام فقط، ولا تعرض أي بيانات مالية.
+        الحسابات والتوصيات تقديرية وليست نصيحة مالية.
+      </p>
+    </div>
+  </section>
 
   <!-- مدخل خفي لاستيراد ملف JSON -->
   <input id="importJsonInput" aria-label="استيراد ملف JSON" type="file" accept=".json,application/json" class="hidden" />
@@ -45,7 +143,7 @@
         <h2 id="resetDialogTitle" class="text-lg font-bold text-white">حذف كل بياناتك؟</h2>
       </div>
       <p id="resetDialogText" class="text-sm text-slate-300 mb-4 leading-relaxed">
-        سيُحذف من هذا المتصفح كل ما سجلته: المعاملات والديون والفئات والاختصارات وإعدادات الحاسبات، وتبدأ من صفحة فارغة.
+        سيُحذف من حسابك كل ما سجلته: المعاملات والديون والفئات والاختصارات وإعدادات الحاسبات، وتبدأ من صفحة فارغة.
         يمكنك التراجع مباشرة بعد الحذف، لكن بعد إغلاق الصفحة لا يمكن الاسترجاع إلا من نسخة احتياطية.
       </p>
       <button id="resetBackupBtn" type="button" class="w-full mb-5 min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 transition">
@@ -64,7 +162,7 @@
       <h2 id="welcomeDialogTitle" class="text-xl font-bold text-white">أهلاً بك في نبض المالية</h2>
       <div id="welcomeDialogText" class="space-y-2 text-sm text-slate-300 leading-relaxed">
         <p>تطبيق شخصي لمتابعة ميزانيتك بالجنيه المصري.</p>
-        <p><strong class="text-white">بياناتك تبقى على هذا الجهاز وفي هذا المتصفح فقط.</strong> لا يوجد حساب ولا خادم، ولا يُرسل أي شيء عبر الإنترنت. لذلك نزّل نسخة احتياطية من حين لآخر من قائمة "أدوات البيانات".</p>
+        <p><strong class="text-white">بياناتك محفوظة في حسابك،</strong> وتصل إليها من أي جهاز تسجّل الدخول منه، مع نسخة على هذا الجهاز تعمل حتى دون اتصال. لوحة الإدارة لا تعرض ميزانيتك أو معاملاتك. يمكنك أيضاً تنزيل نسخة احتياطية في أي وقت من قائمة "أدوات البيانات".</p>
       </div>
       <div class="grid gap-2">
         <button id="welcomeStartEmptyBtn" type="button" data-dialog-cancel class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">ابدأ ببيانات فارغة</button>
@@ -74,7 +172,7 @@
     </div>
   </div>
 
-  <header class="w-full max-w-full overflow-x-hidden border-b border-slate-800/80 bg-slate-900/75 backdrop-blur sticky top-0 z-30">
+  <header data-app-shell class="hidden w-full max-w-full overflow-x-hidden border-b border-slate-800/80 bg-slate-900/75 backdrop-blur sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl nile-crest-badge flex items-center justify-center shadow-md font-extrabold text-sm">
@@ -93,7 +191,11 @@
       <div class="w-full lg:w-auto flex flex-col items-stretch lg:items-end gap-2">
         <div class="flex flex-wrap items-center justify-between lg:justify-end gap-1.5">
 
-          <div class="flex items-center gap-1.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="syncStatus" type="button" class="min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold apple-pill-btn transition flex items-center gap-1.5" data-phase="idle">
+              <span id="syncStatusDot" class="sync-dot" aria-hidden="true"></span>
+              <span id="syncStatusText">جارٍ التحميل…</span>
+            </button>
             <button id="themeToggleBtn" type="button" aria-label="تبديل المظهر الليلي والنهاري" class="min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold apple-pill-btn transition flex items-center gap-1.5">
               <svg aria-hidden="true" class="w-3.5 h-3.5 text-[#FF9F0A]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
@@ -124,6 +226,15 @@
             حذف بيانات الإصدار السابق
           </button>
           <span id="lastBackupLabel" class="w-full text-left text-[11px] text-slate-400"></span>
+          <div class="w-full flex flex-wrap items-center justify-end gap-1.5 pt-1.5 border-t border-white/10">
+            <span class="text-[11px] text-slate-400">الحساب: <span id="accountEmailLabel" class="font-mono num-ltr text-slate-300" dir="ltr"></span></span>
+            <button id="signOutBtn" type="button" class="min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold apple-pill-btn transition">
+              تسجيل الخروج
+            </button>
+            <button id="deleteAccountBtn" type="button" class="min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold bg-[#FF453A]/15 hover:bg-[#FF453A]/25 text-[#FF453A] border border-[#FF453A]/30 transition">
+              حذف الحساب نهائياً
+            </button>
+          </div>
         </div>
 
       </div>
@@ -131,7 +242,7 @@
   </header>
 
   <!-- المحتوى الرئيسي -->
-  <main id="mainContent" class="max-w-7xl w-full max-w-full overflow-x-hidden mx-auto px-3 sm:px-6 py-5 flex-1 space-y-6">
+  <main data-app-shell id="mainContent" class="hidden max-w-7xl w-full max-w-full overflow-x-hidden mx-auto px-3 sm:px-6 py-5 flex-1 space-y-6">
 
     <!-- تنبيه مشكلات الحفظ في المتصفح -->
     <section id="storageBanner" role="alert" class="hidden bg-rose-950/70 border border-rose-700 rounded-2xl p-4 text-sm text-rose-100">
@@ -250,7 +361,7 @@
 
     <!-- تبويبات التنقل الرئيسية -->
     <nav aria-label="أقسام التطبيق" class="apple-segmented-nav p-1.5 rounded-[18px]">
-      <div role="tablist" aria-label="أقسام التطبيق" class="grid grid-cols-1 sm:grid-cols-3 items-center gap-1.5">
+      <div id="mainTablist" role="tablist" aria-label="أقسام التطبيق" class="grid grid-cols-1 sm:grid-cols-3 items-center gap-1.5">
       <button id="tabBtnTracker" type="button" role="tab" aria-controls="viewTracker" class="flex-1 min-w-0 min-h-[44px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-emerald-500 text-slate-950 shadow">
         <svg aria-hidden="true" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
@@ -268,6 +379,12 @@
           <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
         </svg>
         <span>3. خطة سداد الديون (الانهيار والكرة الثلجية)</span>
+      </button>
+      <button id="tabBtnAdmin" type="button" role="tab" aria-controls="viewAdmin" class="hidden">
+        <svg aria-hidden="true" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span>لوحة الإدارة</span>
       </button>
       </div>
     </nav>
@@ -1256,17 +1373,74 @@
         </div>
       </div>
     </section>
+
+    <!-- ========================================== -->
+    <!-- لوحة الإدارة (للمسؤولين فقط) -->
+    <!-- ========================================== -->
+    <section id="viewAdmin" role="tabpanel" aria-labelledby="tabBtnAdmin" tabindex="-1" class="hidden space-y-6">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="space-y-1">
+            <h2 class="text-lg font-bold text-white">لوحة الإدارة</h2>
+            <p class="text-xs text-slate-400 leading-relaxed max-w-2xl">تعرض هذه اللوحة الحسابات فقط: البريد وتاريخ التسجيل وآخر استخدام والحالة. لا تعرض ميزانيات المستخدمين أو معاملاتهم. إيقاف الحساب يمنع صاحبه من فتح بياناته أو حفظها دون حذف أي شيء.</p>
+          </div>
+          <button id="adminRefreshBtn" type="button" class="min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">تحديث القائمة</button>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+            <p class="text-[11px] text-slate-400">كل الحسابات</p>
+            <p id="adminStatTotal" class="text-xl font-bold text-white font-mono num-ltr">0</p>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+            <p class="text-[11px] text-slate-400">استخدموا التطبيق خلال 7 أيام</p>
+            <p id="adminStatActive7d" class="text-xl font-bold text-emerald-300 font-mono num-ltr">0</p>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+            <p class="text-[11px] text-slate-400">حسابات موقوفة</p>
+            <p id="adminStatDisabled" class="text-xl font-bold text-rose-300 font-mono num-ltr">0</p>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+            <p class="text-[11px] text-slate-400">بريد غير مؤكد</p>
+            <p id="adminStatUnconfirmed" class="text-xl font-bold text-amber-300 font-mono num-ltr">0</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <label for="adminSearch" class="text-xs font-semibold text-slate-300">بحث بالبريد</label>
+            <input id="adminSearch" type="search" dir="ltr" class="min-h-[40px] w-56 max-w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <p id="adminStatus" role="status" class="text-xs text-slate-400"></p>
+        </div>
+        <div tabindex="0" role="region" aria-label="قائمة الحسابات" class="overflow-x-auto">
+          <table class="w-full text-xs text-right">
+            <thead class="text-slate-400 border-b border-slate-800">
+              <tr>
+                <th scope="col" class="py-2 px-3 font-semibold">البريد الإلكتروني</th>
+                <th scope="col" class="py-2 px-3 font-semibold">تاريخ التسجيل</th>
+                <th scope="col" class="py-2 px-3 font-semibold">آخر استخدام</th>
+                <th scope="col" class="py-2 px-3 font-semibold">البريد</th>
+                <th scope="col" class="py-2 px-3 font-semibold">الحالة</th>
+                <th scope="col" class="py-2 px-3 font-semibold">إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="adminUsersBody" class="text-slate-300"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <footer class="border-t border-slate-800/80 mt-6">
+  <footer data-app-shell class="hidden border-t border-slate-800/80 mt-6">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 text-[11px] text-slate-400 leading-relaxed space-y-1">
-      <p>بياناتك محفوظة في هذا المتصفح على هذا الجهاز فقط، ولا تُرسل إلى أي خادم. مسح بيانات المتصفح يحذفها، لذا احتفظ بنسخة احتياطية.</p>
+      <p>بياناتك محفوظة في حسابك على خوادم Supabase، مع نسخة على هذا الجهاز تعمل دون اتصال وتُحذف عند تسجيل الخروج. لوحة الإدارة تعرض بريدك وتواريخ استخدامك فقط، لا بياناتك المالية.</p>
       <p>الحسابات والتوصيات تقديرية لأغراض التخطيط وليست نصيحة مالية. راجع الشروط الفعلية مع البنك أو جهة التمويل.</p>
       <p>نبض المالية — الإصدار <span id="appVersionLabel" class="font-mono num-ltr"></span></p>
     </div>
   </footer>
 
   <!-- @CHARTJS -->
+  <!-- @SUPABASE -->
+  <!-- @ACCOUNT -->
   <!-- @APP -->
 </body>
 </html>

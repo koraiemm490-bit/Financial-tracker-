@@ -1,4 +1,4 @@
-# نبض المالية (PulseFin EGP) 5.0
+# نبض المالية (PulseFin EGP) 6.0
 
 A personal budgeting app in Arabic for Egyptian pounds. It covers:
 
@@ -7,11 +7,63 @@ A personal budgeting app in Arabic for Egyptian pounds. It covers:
 - a debt payoff plan
 - a short financial survey that suggests a budget split
 
-It is one HTML file. There are no accounts and no server: each person's data stays in their own browser on their own device.
+It is one static HTML file plus a [Supabase](https://supabase.com) project for accounts:
 
-## Use it
+- People sign up with an email and password. Each person's budget is saved in their account and is available on any device they sign in from.
+- A copy is kept in the browser, so the app opens fast and keeps working without a connection.
+- Admins get a **لوحة الإدارة** (admin panel) tab: a list of accounts (email, sign-up date, last use, email confirmed, status), with a button to switch an account off or back on. **The admin panel never shows anyone's budget or transactions**, and the database refuses to give them to an admin.
 
-Open `dist/index.html` in a browser, or host that single file anywhere static, such as GitHub Pages, Netlify, Cloudflare Pages or any web server. Nothing else needs to be deployed.
+Live site: https://koraiemm490-bit.github.io/Financial-tracker-/
+
+## Set up Supabase (once)
+
+1. **Create the database objects.** In the Supabase dashboard, open **SQL Editor → New query**, paste all of [`supabase/schema.sql`](supabase/schema.sql), and press **Run**. It is safe to run again later.
+2. **Tell Supabase where the app lives.** Open **Authentication → URL Configuration**:
+   - Set **Site URL** to `https://koraiemm490-bit.github.io/Financial-tracker-/`.
+   - Add the same address under **Redirect URLs**.
+
+   Confirmation and password-reset emails link there.
+3. **Email sending.** Supabase's built-in email service only delivers to the email addresses of your Supabase team members, and only a few emails per hour. Real users never get the confirmation email, so they cannot sign in. Pick one:
+   - **For real users:** in **Authentication → Emails → SMTP Settings**, add an email provider (for example Resend, Brevo or Amazon SES).
+   - **To try it out alone:** in **Authentication → Sign In / Providers → Email**, turn off **Confirm email**. People can then sign in straight after signing up. "Forgot password" still needs working email.
+4. **Make yourself the admin.** Sign up in the app first. Then run this in the SQL Editor, with your own email:
+   ```sql
+   update public.profiles set is_admin = true where email = 'you@example.com';
+   ```
+   Reload the app, and the **لوحة الإدارة** tab appears.
+
+The project address and **publishable** key are in [`supabase/config.json`](supabase/config.json). Both are meant to be public, because every visitor's browser needs them. The build refuses a secret or `service_role` key. To build for another Supabase project, edit that file or set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
+
+### Security model
+
+- The tables (`profiles`, `workspaces`) have row level security switched on and no policies. The API roles have no table privileges at all.
+- The app can only call six database functions. Each one identifies the caller from their sign-in token and works only on that person's own row:
+  - `my_account`
+  - `load_workspace`
+  - `save_workspace`
+  - `delete_my_account`
+  - `admin_list_users`
+  - `admin_set_disabled`
+- Admin functions check `is_admin` in the database, not in the page. An admin cannot switch off themselves or another admin.
+- A switched-off account can still sign in, but it cannot load or save data until an admin switches it back on. Nothing is deleted.
+- **What the admin panel does not cover:** whoever owns the Supabase project can still read every table in the Supabase dashboard. Protect that dashboard login with two-factor authentication.
+- `tests/sql.mjs` runs the schema in a real Postgres (PGlite) and checks these rules, 51 checks in all. Examples:
+  - Direct table access is refused.
+  - One person cannot read another's data.
+  - Disabled accounts are locked out.
+  - Admins get account details only.
+  - Conflicting saves are refused.
+
+### Privacy
+
+Budgets are personal financial data, and they are now stored on a server. In Egypt, the Personal Data Protection Law (151/2020) applies:
+
+- **Consent:** sign-up asks for explicit consent.
+- **Deletion:** people can delete their account and all of its data at any time, from the data tools menu.
+- **Server location:** Supabase stores data in the region chosen when the project was created. If that region is outside Egypt, check the law's cross-border transfer rules.
+- **Privacy notice:** publish a short privacy notice before inviting other people.
+
+## Hosting
 
 If you host it, also send these response headers. A `<meta>` tag cannot set them:
 
@@ -21,17 +73,19 @@ X-Content-Type-Options: nosniff
 Referrer-Policy: no-referrer
 ```
 
+GitHub Pages deploys automatically from `.github/workflows/pages.yml` on every push to `main`, but only if all tests pass. In the repository's **Settings → Pages**, **Source** must be **GitHub Actions**.
+
 The page already carries its own Content-Security-Policy in a `<meta>` tag:
 
-- Scripts run only if they match the hash of the two inlined scripts (Chart.js and the app).
-- All network access is blocked except Google Fonts.
+- Scripts run only if they match the hash of the four inlined scripts: Chart.js, supabase-js, the account module and the app.
+- Network access is allowed only to the configured Supabase project (and Google Fonts).
 
 ## Build and test
 
 ```
 npm install
 npm run build   # writes dist/index.html
-npm test        # builds, then runs the browser tests in tests/e2e.mjs
+npm test        # builds, checks supabase/schema.sql in Postgres, then runs the browser tests
 ```
 
 - Set `SCREENSHOT_DIR=some/folder` to also save screenshots in light and dark mode and on a phone-sized screen.
@@ -43,22 +97,37 @@ npm test        # builds, then runs the browser tests in tests/e2e.mjs
 | Path | What it is |
 | --- | --- |
 | `src/index.html` | Page markup, with placeholders for the CSP, styles and scripts |
-| `src/app.js` | All app logic: one strict-mode function with no dependencies except Chart.js |
+| `src/app.js` | Budget logic, storage and sync: one strict-mode function |
+| `src/account.js` | Sign-in screens, the Supabase connection and the admin panel |
+| `supabase/schema.sql` | Tables, security rules and database functions (run once in Supabase) |
+| `supabase/config.json` | Supabase project URL and publishable key |
 | `src/styles.css` | Theme (light "Nile" ivory and dark espresso) and component styles |
 | `src/tailwind.css`, `tailwind.config.js` | Tailwind 3.4 build input; only the classes used are compiled |
-| `build.mjs` | Compiles Tailwind and inlines the CSS, Chart.js 4.4.1 and the app into `dist/index.html`, adding the script hashes to the CSP |
-| `tests/e2e.mjs` | Browser tests: storage, dates, validation, import, migration, undo, multi-tab, calculators, keyboard and an axe-core accessibility scan |
+| `build.mjs` | Compiles Tailwind and inlines the CSS, Chart.js 4.4.1, supabase-js and the app into `dist/index.html`, adding the script hashes and the Supabase host to the CSP |
+| `tests/sql.mjs` | Checks the database rules in PGlite (Postgres compiled to WebAssembly) |
+| `tests/fake-supabase.mjs` | An in-memory Supabase used by the browser tests, with the same rules |
+| `tests/e2e.mjs` | Browser tests. They cover:<br>• accounts, sync between devices, conflicts, offline use and the admin panel<br>• dates, validation, import, migration and undo<br>• the calculators, keyboard use, and an axe-core accessibility scan |
 
 ## How data is stored
 
-- **Where:** everything is one JSON record in `localStorage` under the key `pulsefin_egp_v5`, shaped as `{ app, schemaVersion, savedAt, state }`.
-- **When it saves:** writes are batched (300 ms after the last change). Any pending write is flushed when the tab is hidden or closed.
-- **When saving fails:** if the browser refuses to save (storage full, private mode, storage blocked), a red banner appears with a backup button. The app never fails silently.
-- **Unreadable data:** if the saved record cannot be read, it is kept under `pulsefin_egp_v5_unreadable_<time>` and the app starts empty. The app never overwrites it.
-- **Several tabs:** if the app is open in two tabs, a change in one tab reloads the data in the other, so the tabs never overwrite each other.
-- **Eviction:** the app asks the browser to keep its data (`navigator.storage.persist()`), but browsers may still clear site data. Safari clears script-written storage after 7 days without a visit unless the site was added to the Home Screen. Clearing browsing data also removes it.
+- **In the account:**
+  - Each person's budget is one JSON document in `public.workspaces`, with a revision number.
+  - Every save names the revision it started from. If another device saved in between, the server refuses the save, and the app asks which copy to keep: the account's copy or this page's. The choice can be undone. Two devices therefore never silently overwrite each other.
+- **On the device:**
+  - A copy is kept in `localStorage` under `pulsefin_egp_v5:<user id>`. It is marked when it holds changes that have not reached the account yet.
+  - Signing out deletes this copy. If unsent changes would be lost, the app warns first and offers a backup.
+- **When it saves:**
+  - A change is written to the device copy 300 ms after the last edit.
+  - It is sent to the account about a second later.
+  - The status pill in the header shows "محفوظ في حسابك" (saved), "جارٍ الحفظ…" (saving), "غير متصل" (offline) or a problem.
+- **Offline:**
+  - Changes stay on the device and are sent when the connection returns. The app retries with back-off and also when the browser reports it is online again.
+  - The app opens offline from the device copy.
+- **Other devices:** when the page comes back into view, the app picks up changes saved from another device.
+- **Several tabs:** a change in one tab is loaded in the others straight away.
+- **Data from before accounts:** after signing in to a new, empty account, the app offers to move data saved by the device-only version (or by version 4) into the account. Once the move is saved, the old device copy is removed.
 
-**Backups are the only copy outside the browser.** The app shows the date of the last backup and reminds the user once there are 20 or more transactions and no backup in 30 days.
+**Backups** are a copy you keep yourself. The app shows the date of the last backup and reminds the user once there are 20 or more transactions and no backup in 30 days.
 
 - **Download a backup:** "تنزيل نسخة احتياطية" saves `pulsefin-backup-YYYY-MM-DD.json`.
 - **Restore:** "استعادة نسخة احتياطية" restores a backup. It says how many items are in the file and how many will be skipped, then replaces the data only after confirmation. The restore can be undone.
@@ -75,11 +144,11 @@ Every value that is loaded or imported goes through one function, `normalizeStat
 
 The same rules apply when typing into forms and when editing rows inline.
 
-### Upgrading from version 4 (the multi-account demo)
+## What changed in version 6
 
-- **What carries over:** on the first start, the app copies the workspace of the person who was signed in from the old record (`pulsefin_egp_relational_db_v1`, or else `pulsefin_egp_arabic_suite_v4`).
-- **What is skipped:** if that workspace is still the untouched demo data, nothing is copied and the welcome screen appears. Other demo accounts and shared accounts are never copied.
-- **Old data:** the old record is left in place until the user presses "حذف بيانات الإصدار السابق" in the data tools menu. That button also removes the old IndexedDB copy.
+- Real accounts (Supabase Auth) with sign-up, sign-in, email confirmation, password reset and account deletion.
+- Data saved per account, kept in sync between devices and tabs. It works offline and resolves conflicts.
+- An admin panel to list accounts and switch them off or on, without access to anyone's financial data.
 
 ## What changed from version 4
 

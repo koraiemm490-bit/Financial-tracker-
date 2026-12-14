@@ -4,7 +4,7 @@
       // Chart.js is bundled into this page at build time. If it is ever missing,
       // the app keeps working and shows a short note in place of each chart.
       const CHARTS_AVAILABLE = typeof window.Chart === 'function';
-      const APP_VERSION = '5.0.0';
+      const APP_VERSION = '6.0.0';
       const SCHEMA_VERSION = 5;
       const STORAGE_KEY = 'pulsefin_egp_v5';
       // Keys written by earlier versions; read once for migration, never written.
@@ -456,12 +456,32 @@
       }
 
       // =========================================================================
-      // Storage: a single JSON record in this browser's localStorage.
-      // Nothing is sent to any server.
+      // Storage. Each person's budget is saved in their account (Supabase, see
+      // account.js), and a copy is kept in this browser so the app opens fast
+      // and keeps working without a connection. Every change is written to the
+      // browser copy at once and sent to the account shortly after; changes
+      // that could not be sent yet are marked "dirty" and sent later.
+      //
+      // Every save names the account revision it was based on. If another
+      // device saved in between, the server refuses and the person chooses
+      // which copy to keep, so one device never silently overwrites another.
       // =========================================================================
+      const Account = window.PulseFinAccount || null;
+      const THEME_HINT_KEY = 'pulsefin_theme';
+      let currentUserId = null;
+      let cacheKey = null;
+      let baseRevision = 0;
+      let dirty = false;
+      let sessionReady = false;
       let saveTimer = null;
       let lastSavedStateJson = '';
-      let storageProblem = null; // null | 'unavailable' | 'full' | 'corrupt'
+      let storageProblem = null; // null | 'unavailable' | 'full' | 'too_large'
+      let syncPhase = 'idle'; // idle | saving | saved | offline | conflict | error
+      let uploadTimer = null;
+      let uploadPromise = null;
+      let retryDelay = 0;
+      let lastRefreshAt = 0;
+      let pendingDeviceCleanup = null;
 
       function storageGet(key) {
         try {
@@ -470,6 +490,14 @@
           console.error('PulseFin: storage read failed', err);
           setStorageProblem('unavailable');
           return null;
+        }
+      }
+
+      function storageRemove(key) {
+        try {
+          window.localStorage.removeItem(key);
+        } catch (err) {
+          console.error('PulseFin: could not remove ' + key, err);
         }
       }
 
@@ -482,29 +510,66 @@
         try {
           parsed = safeJsonParse(raw);
         } catch (err) {
-          console.error('PulseFin: saved data is not valid JSON', err);
           return null;
         }
         if (!parsed || typeof parsed !== 'object') return null;
         return normalizeState(parsed.state && typeof parsed.state === 'object' ? parsed.state : parsed);
       }
 
-      function loadInitialState() {
+      // This person's copy in this browser: { state, baseRevision, dirty } or null.
+      function readCache() {
+        const raw = storageGet(cacheKey);
+        if (!raw) return null;
+        let rec = null;
+        try {
+          rec = safeJsonParse(raw);
+        } catch (err) {
+          rec = null;
+        }
+        const res = rec && rec.userId === currentUserId ? parseSavedRecord(raw) : null;
+        if (!res) {
+          // Keep the unreadable copy aside instead of losing it.
+          try {
+            window.localStorage.setItem(cacheKey + '_unreadable_' + Date.now(), raw);
+          } catch (err) { /* nothing more to do */ }
+          storageRemove(cacheKey);
+          return null;
+        }
+        const rev = Number(rec.baseRevision);
+        return { state: res.state, baseRevision: Number.isSafeInteger(rev) && rev > 0 ? rev : 0, dirty: rec.dirty === true };
+      }
+
+      function writeCache() {
+        if (!cacheKey) return true;
+        const payload = '{"app":"pulsefin-egp","schemaVersion":' + SCHEMA_VERSION +
+          ',"userId":' + JSON.stringify(currentUserId) + ',"baseRevision":' + baseRevision + ',"dirty":' + (dirty ? 'true' : 'false') +
+          ',"savedAt":' + JSON.stringify(new Date().toISOString()) + ',"state":' + lastSavedStateJson + '}';
+        try {
+          window.localStorage.setItem(cacheKey, payload);
+          if (storageProblem === 'full' || storageProblem === 'unavailable') setStorageProblem(null);
+          return true;
+        } catch (err) {
+          console.error('PulseFin: could not save the copy on this device', err);
+          setStorageProblem(isQuotaError(err) ? 'full' : 'unavailable');
+          return false;
+        }
+      }
+
+      // Data from using the app on this device without an account (the
+      // previous device-only version, or older versions).
+      function hasRealData(s) {
+        return Boolean(s) && !s.isSample && (s.transactions.length > 0 || s.debts.length > 0 || Number(s.monthlyIncomeBaseline) > 0);
+      }
+
+      function findDeviceData() {
         const raw = storageGet(STORAGE_KEY);
         if (raw) {
           const res = parseSavedRecord(raw);
-          if (res) return { state: res.state, source: 'saved' };
-          // Keep the unreadable copy so nothing is lost, then start fresh.
-          try {
-            window.localStorage.setItem(STORAGE_KEY + '_unreadable_' + Date.now(), raw);
-          } catch (err) {
-            console.error('PulseFin: could not keep a copy of unreadable data', err);
-          }
-          setStorageProblem('corrupt');
+          if (res && hasRealData(res.state)) return { state: res.state, keys: [STORAGE_KEY] };
         }
         const migrated = migrateLegacyData();
-        if (migrated) return { state: migrated, source: 'migrated' };
-        return { state: getEmptyState(), source: 'new' };
+        if (migrated && hasRealData(migrated)) return { state: migrated, keys: [LEGACY_DB_KEY, LEGACY_STATE_KEY, LEGACY_THEME_FLAG_KEY] };
+        return null;
       }
 
       // The previous version kept several demo "accounts" in one record and
@@ -552,13 +617,7 @@
       }
 
       function deleteLegacyData() {
-        [LEGACY_DB_KEY, LEGACY_STATE_KEY, LEGACY_THEME_FLAG_KEY].forEach(function (k) {
-          try {
-            window.localStorage.removeItem(k);
-          } catch (err) {
-            console.error('PulseFin: could not remove ' + k, err);
-          }
-        });
+        [LEGACY_DB_KEY, LEGACY_STATE_KEY, LEGACY_THEME_FLAG_KEY].forEach(storageRemove);
         // The previous version also mirrored its data into IndexedDB.
         try {
           if (window.indexedDB) window.indexedDB.deleteDatabase('PulseFinEGPDatabase');
@@ -580,22 +639,220 @@
           clearTimeout(saveTimer);
           saveTimer = null;
         }
-        if (!state) return true;
+        if (!state || !cacheKey) return true;
         state.schemaVersion = SCHEMA_VERSION;
         const stateJson = JSON.stringify(state);
         if (stateJson === lastSavedStateJson) return true;
-        const payload = '{"app":"pulsefin-egp","schemaVersion":' + SCHEMA_VERSION +
-          ',"savedAt":' + JSON.stringify(new Date().toISOString()) + ',"state":' + stateJson + '}';
-        try {
-          window.localStorage.setItem(STORAGE_KEY, payload);
-          lastSavedStateJson = stateJson;
-          if (storageProblem === 'full' || storageProblem === 'unavailable') setStorageProblem(null);
-          return true;
-        } catch (err) {
-          console.error('PulseFin: could not save', err);
-          setStorageProblem(isQuotaError(err) ? 'full' : 'unavailable');
-          return false;
+        lastSavedStateJson = stateJson;
+        dirty = true;
+        const ok = writeCache();
+        if (sessionReady && (syncPhase === 'saved' || syncPhase === 'idle')) setSyncPhase('saving');
+        scheduleUpload(1000);
+        return ok;
+      }
+
+      function scheduleUpload(delay) {
+        if (!sessionReady) return;
+        if (uploadTimer) clearTimeout(uploadTimer);
+        uploadTimer = setTimeout(function () {
+          uploadTimer = null;
+          uploadNow();
+        }, delay);
+      }
+
+      // Sends unsent changes to the account. Resolves when done (or failed).
+      function uploadNow() {
+        if (uploadTimer) {
+          clearTimeout(uploadTimer);
+          uploadTimer = null;
         }
+        if (uploadPromise) return uploadPromise;
+        if (saveTimer) flushSave();
+        if (!sessionReady || !dirty || syncPhase === 'conflict' || !Account) {
+          if (sessionReady && !dirty && syncPhase !== 'conflict') setSyncPhase('saved');
+          return Promise.resolve();
+        }
+        const sentJson = lastSavedStateJson;
+        setSyncPhase('saving');
+        uploadPromise = Account.saveWorkspace(JSON.parse(sentJson), baseRevision).then(function (res) {
+          uploadPromise = null;
+          if (res.error) return handleSyncError(res.error);
+          baseRevision = Number(res.data && res.data.revision) || baseRevision + 1;
+          retryDelay = 0;
+          if (lastSavedStateJson === sentJson && !saveTimer) dirty = false;
+          writeCache();
+          if (!dirty && pendingDeviceCleanup) {
+            pendingDeviceCleanup.forEach(storageRemove);
+            pendingDeviceCleanup = null;
+            renderBackupInfo();
+          }
+          if (storageProblem === 'too_large') setStorageProblem(null);
+          if (dirty) scheduleUpload(300);
+          setSyncPhase(dirty ? 'saving' : 'saved');
+        });
+        return uploadPromise;
+      }
+
+      function retryLater() {
+        retryDelay = Math.min(Math.max(5000, retryDelay * 2), 120000);
+        scheduleUpload(retryDelay);
+      }
+
+      function handleSyncError(error) {
+        const kind = error && error.kind;
+        if (kind === 'conflict') return resolveConflict();
+        if (kind === 'disabled') {
+          stopSync();
+          Account.showDisabled();
+          return;
+        }
+        if (kind === 'auth') {
+          stopSync();
+          Account.sessionExpired();
+          return;
+        }
+        if (kind === 'too_large') {
+          setSyncPhase('error');
+          setStorageProblem('too_large');
+          return;
+        }
+        if (kind === 'offline') {
+          if (syncPhase !== 'offline') showToast('لا يوجد اتصال. تغييراتك محفوظة على هذا الجهاز وستُرفع إلى حسابك تلقائياً.', 'warn');
+          setSyncPhase('offline');
+        } else {
+          console.error('PulseFin: saving to the account failed', error);
+          setSyncPhase('error');
+        }
+        retryLater();
+      }
+
+      function stopSync() {
+        sessionReady = false;
+        if (uploadTimer) clearTimeout(uploadTimer);
+        uploadTimer = null;
+      }
+
+      // Replaces what is on screen with a copy from the account.
+      function adoptState(newState, revision) {
+        if (saveTimer) {
+          clearTimeout(saveTimer);
+          saveTimer = null;
+        }
+        state = newState;
+        baseRevision = revision;
+        dirty = false;
+        lastSavedStateJson = JSON.stringify(state);
+        editingTxId = null;
+        editingDebtId = null;
+        writeCache();
+        syncInputsFromState();
+        renderAll();
+        setSyncPhase('saved');
+      }
+
+      // Another device saved while this one had unsent changes.
+      let resolvingConflict = false;
+      async function resolveConflict() {
+        if (resolvingConflict) return;
+        resolvingConflict = true;
+        setSyncPhase('conflict');
+        const res = await Account.loadWorkspace();
+        if (res.error) {
+          resolvingConflict = false;
+          if (res.error.kind === 'offline') {
+            // Ask again once the connection is back.
+            setSyncPhase('offline');
+            retryLater();
+            return;
+          }
+          return handleSyncError(res.error);
+        }
+        const remote = res.data;
+        if (!remote) {
+          // Nothing in the account any more: send this device's copy as the first save.
+          resolvingConflict = false;
+          baseRevision = 0;
+          setSyncPhase('saving');
+          return uploadNow();
+        }
+        const parsed = normalizeState(remote.data);
+        if (parsed && JSON.stringify(parsed.state) === lastSavedStateJson) {
+          // Both copies are the same (e.g. two tabs saved the same change).
+          resolvingConflict = false;
+          baseRevision = remote.revision;
+          dirty = false;
+          writeCache();
+          setSyncPhase('saved');
+          return;
+        }
+        const choice = await askConfirm({
+          title: 'تغيّرت بياناتك من جهاز آخر',
+          message: 'حُفظت نسخة أحدث من بياناتك في حسابك من جهاز أو نافذة أخرى، وفي هذه الصفحة تغييرات لم تُرفع بعد. أي نسخة تريد الاحتفاظ بها؟ يمكنك التراجع بعد الاختيار.',
+          confirmLabel: 'استخدم النسخة المحفوظة في الحساب',
+          extraLabel: 'احتفظ بنسخة هذه الصفحة',
+          cancelLabel: 'قرر لاحقاً'
+        });
+        resolvingConflict = false;
+        if (choice === 'confirm') {
+          rememberForUndo();
+          adoptState(parsed ? parsed.state : getEmptyState(), remote.revision);
+          showToast('تم تحميل النسخة المحفوظة في حسابك', 'ok', undoAction());
+        } else if (choice === 'extra') {
+          baseRevision = remote.revision;
+          writeCache();
+          setSyncPhase('saving');
+          uploadNow();
+        }
+        // "Decide later": the status button in the header asks again.
+      }
+
+      // When the page comes back into view, pick up changes made elsewhere.
+      async function refreshFromAccount() {
+        if (!sessionReady || !Account) return;
+        if (dirty) {
+          scheduleUpload(0);
+          return;
+        }
+        if (uploadPromise || syncPhase === 'conflict' || Date.now() - lastRefreshAt < 15000) return;
+        lastRefreshAt = Date.now();
+        const res = await Account.loadWorkspace();
+        if (res.error) {
+          if (res.error.kind === 'offline') setSyncPhase('offline');
+          else if (res.error.kind === 'disabled' || res.error.kind === 'auth') handleSyncError(res.error);
+          return;
+        }
+        if (dirty || !res.data || res.data.revision === baseRevision) {
+          if (!dirty && syncPhase === 'offline') setSyncPhase('saved');
+          return;
+        }
+        const parsed = normalizeState(res.data.data);
+        if (!parsed) return;
+        adoptState(parsed.state, res.data.revision);
+        undoSnapshot = null;
+        showToast('تم تحديث بياناتك بآخر تغييرات من جهاز آخر', 'ok');
+      }
+
+      const SYNC_TEXTS = {
+        idle: 'جارٍ التحميل…',
+        saving: 'جارٍ الحفظ…',
+        saved: 'محفوظ في حسابك',
+        offline: 'غير متصل — محفوظ على الجهاز',
+        conflict: 'اختر النسخة التي تحتفظ بها',
+        error: 'تعذر الحفظ — أعد المحاولة'
+      };
+
+      function setSyncPhase(phase) {
+        syncPhase = phase;
+        const btn = document.getElementById('syncStatus');
+        if (!btn) return;
+        btn.setAttribute('data-phase', phase);
+        document.getElementById('syncStatusText').textContent = SYNC_TEXTS[phase] || '';
+        const hints = {
+          offline: 'اضغط لإعادة المحاولة الآن',
+          conflict: 'اضغط لاختيار النسخة',
+          error: 'اضغط لإعادة المحاولة'
+        };
+        btn.setAttribute('title', hints[phase] || SYNC_TEXTS[phase] || '');
       }
 
       function setStorageProblem(kind) {
@@ -604,9 +861,9 @@
         const textEl = document.getElementById('storageBannerText');
         if (!el || !textEl) return;
         const texts = {
-          unavailable: 'لا يستطيع المتصفح حفظ بياناتك (ربما لأن التصفح الخاص مفعّل أو التخزين محظور). ستضيع التغييرات عند إغلاق الصفحة، لذا نزّل نسخة احتياطية الآن.',
-          full: 'مساحة التخزين في المتصفح ممتلئة، ولم تُحفظ آخر التغييرات. نزّل نسخة احتياطية الآن، ثم احذف معاملات قديمة لا تحتاجها.',
-          corrupt: 'تعذرت قراءة البيانات المحفوظة سابقاً، فبدأ التطبيق ببيانات جديدة. احتفظنا بنسخة من البيانات القديمة داخل هذا المتصفح.'
+          unavailable: 'لا يستطيع هذا المتصفح الاحتفاظ بنسخة من بياناتك على الجهاز (ربما لأن التصفح الخاص مفعّل). بياناتك تُحفظ في حسابك ما دام الاتصال متاحاً، لكن أي تغيير يتم دون اتصال سيضيع عند إغلاق الصفحة.',
+          full: 'مساحة التخزين في المتصفح ممتلئة، فلم تُحفظ نسخة الجهاز. بياناتك ما زالت تُحفظ في حسابك عند توفر الاتصال. نزّل نسخة احتياطية احتياطاً.',
+          too_large: 'بياناتك أكبر من الحد المسموح بحفظه في الحساب، فلم تُحفظ آخر التغييرات في حسابك. نزّل نسخة احتياطية، ثم احذف معاملات قديمة لا تحتاجها.'
         };
         if (!kind) {
           el.classList.add('hidden');
@@ -618,15 +875,32 @@
 
       // Another tab of the app saved: load its data so the two never overwrite each other.
       window.addEventListener('storage', function (evt) {
-        if (evt.key !== STORAGE_KEY || !evt.newValue || !state) return;
+        if (!cacheKey || evt.key !== cacheKey || !evt.newValue || !state) return;
+        let rec = null;
+        try {
+          rec = safeJsonParse(evt.newValue);
+        } catch (err) {
+          return;
+        }
+        if (!rec || rec.userId !== currentUserId) return;
         const res = parseSavedRecord(evt.newValue);
         if (!res) return;
         if (saveTimer) {
           clearTimeout(saveTimer);
           saveTimer = null;
         }
+        const incomingJson = JSON.stringify(res.state);
+        const changed = incomingJson !== lastSavedStateJson;
         state = res.state;
-        lastSavedStateJson = JSON.stringify(state);
+        lastSavedStateJson = incomingJson;
+        baseRevision = Number(rec.baseRevision) || 0;
+        dirty = rec.dirty === true;
+        if (!dirty && uploadTimer) {
+          clearTimeout(uploadTimer);
+          uploadTimer = null;
+        }
+        if (!dirty && syncPhase !== 'conflict') setSyncPhase('saved');
+        if (!changed) return;
         undoSnapshot = null;
         editingTxId = null;
         editingDebtId = null;
@@ -638,7 +912,168 @@
       window.addEventListener('pagehide', flushSave);
       document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'hidden') flushSave();
+        else refreshFromAccount();
       });
+      window.addEventListener('online', function () {
+        if (!sessionReady) return;
+        if (dirty) scheduleUpload(0);
+        else refreshFromAccount();
+      });
+
+      // -------------------------------------------------------------------------
+      // Opening an account
+      // -------------------------------------------------------------------------
+      function setAdminEnabled(on) {
+        adminEnabled = on;
+        const list = document.getElementById('mainTablist');
+        if (list) {
+          list.classList.toggle('sm:grid-cols-3', !on);
+          list.classList.toggle('sm:grid-cols-4', on);
+        }
+        showView(on || activeView !== 'viewAdmin' ? activeView : 'viewTracker', false);
+      }
+
+      function revealApp() {
+        Account.showApp();
+        syncInputsFromState();
+        showView(activeView, false);
+        renderAll();
+      }
+
+      async function beginSession(user, account) {
+        currentUserId = user.id;
+        cacheKey = STORAGE_KEY + ':' + user.id;
+        document.getElementById('accountEmailLabel').textContent = user.email || '';
+        setAdminEnabled(Boolean(account && account.is_admin));
+        const cached = readCache();
+
+        Account.showLoading('جارٍ تحميل بياناتك…');
+        const res = await Account.loadWorkspace();
+        if (res.error) {
+          if (res.error.kind === 'disabled') return Account.showDisabled();
+          if (res.error.kind === 'auth') return Account.sessionExpired();
+          if (!cached) return Account.showConnectionProblem();
+          // No connection: open this device's copy and send changes later.
+          state = cached.state;
+          baseRevision = cached.baseRevision;
+          dirty = cached.dirty;
+          lastSavedStateJson = JSON.stringify(state);
+          sessionReady = true;
+          revealApp();
+          setSyncPhase('offline');
+          showToast('لا يوجد اتصال. تعرض الصفحة النسخة المحفوظة على هذا الجهاز.', 'warn');
+          retryLater();
+          return;
+        }
+
+        const remote = res.data;
+        sessionReady = true;
+        if (remote) {
+          const parsed = normalizeState(remote.data);
+          if (cached && cached.dirty) {
+            // Changes made here while offline: send them, or ask if the account moved on.
+            state = cached.state;
+            baseRevision = cached.baseRevision;
+            dirty = true;
+            lastSavedStateJson = JSON.stringify(state);
+            revealApp();
+            if (cached.baseRevision === remote.revision) uploadNow();
+            else resolveConflict();
+          } else {
+            adoptState(parsed ? parsed.state : getEmptyState(), remote.revision);
+            revealApp();
+          }
+          maybeRemindBackup();
+          return;
+        }
+
+        // Nothing saved in the account yet.
+        baseRevision = 0;
+        if (cached) {
+          state = cached.state;
+          dirty = true;
+          lastSavedStateJson = JSON.stringify(state);
+          revealApp();
+          uploadNow();
+          return;
+        }
+        state = getEmptyState();
+        dirty = false;
+        lastSavedStateJson = '';
+        revealApp();
+        setSyncPhase('saved');
+        const device = findDeviceData();
+        if (!device) {
+          openWelcome();
+          return;
+        }
+        const choice = await askConfirm({
+          title: 'وجدنا بيانات محفوظة على هذا الجهاز',
+          message: 'في هذا المتصفح بيانات من استخدامك للتطبيق قبل إنشاء الحساب (' + device.state.transactions.length + ' معاملة و' +
+            device.state.debts.length + ' دين). هل تريد نقلها إلى حسابك؟ بعد نقلها تُحذف النسخة القديمة من هذا المتصفح.',
+          confirmLabel: 'نقل البيانات إلى حسابي',
+          cancelLabel: 'ابدأ بدونها'
+        });
+        if (choice === 'confirm') {
+          state = device.state;
+          pendingDeviceCleanup = device.keys;
+          flushSave();
+          syncInputsFromState();
+          renderAll();
+          showToast('تم نقل بياناتك إلى حسابك', 'ok');
+        } else {
+          openWelcome();
+        }
+      }
+
+      async function signOutFlow() {
+        flushSave();
+        if (dirty) await uploadNow();
+        if (dirty) {
+          const choice = await askConfirm({
+            title: 'تغييرات لم تصل إلى حسابك',
+            message: 'بعض تغييراتك الأخيرة محفوظة على هذا الجهاز فقط ولم تُرفع إلى حسابك بعد (لا يوجد اتصال). تسجيل الخروج يحذف نسخة الجهاز، فتضيع هذه التغييرات. نزّل نسخة احتياطية أو انتظر عودة الاتصال.',
+            confirmLabel: 'تسجيل الخروج على أي حال',
+            extraLabel: 'تنزيل نسخة احتياطية',
+            cancelLabel: 'إلغاء',
+            danger: true
+          });
+          if (choice === 'extra') {
+            downloadBackup();
+            return;
+          }
+          if (choice !== 'confirm') return;
+        }
+        stopSync();
+        storageRemove(cacheKey);
+        cacheKey = null;
+        Account.signOut();
+      }
+
+      async function deleteAccountFlow() {
+        const choice = await askConfirm({
+          title: 'حذف حسابك نهائياً؟',
+          message: 'سيُحذف حسابك وكل بياناتك المحفوظة فيه من الخادم ومن هذا المتصفح، ولا يمكن استرجاعها. ننصحك بتنزيل نسخة احتياطية أولاً.',
+          confirmLabel: 'حذف الحساب نهائياً',
+          extraLabel: 'تنزيل نسخة احتياطية',
+          cancelLabel: 'إلغاء',
+          danger: true
+        });
+        if (choice === 'extra') {
+          downloadBackup();
+          return;
+        }
+        if (choice !== 'confirm') return;
+        const res = await Account.deleteAccount();
+        if (res.error) {
+          showToast(res.error.kind === 'offline' ? 'تعذر الاتصال بالخادم. حاول مرة أخرى.' : 'تعذر حذف الحساب. حاول مرة أخرى.', 'warn');
+          return;
+        }
+        stopSync();
+        storageRemove(cacheKey);
+        cacheKey = null;
+        Account.signOut();
+      }
 
       function applyTheme() {
         const isLight = state.theme !== 'dark';
@@ -649,6 +1084,10 @@
         if (lbl) lbl.textContent = isLight ? 'الوضع الليلي' : 'الوضع النهاري';
         const meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', isLight ? '#F7F3EB' : '#060b14');
+        // Remembered so the sign-in screen opens in the same theme next time.
+        try {
+          window.localStorage.setItem(THEME_HINT_KEY, isLight ? 'light' : 'dark');
+        } catch (err) { /* not important */ }
       }
 
       function applyTrackerSubView() {
@@ -2790,8 +3229,14 @@
       const VIEWS = [
         { tab: 'tabBtnTracker', panel: 'viewTracker' },
         { tab: 'tabBtnInterest', panel: 'viewInterest' },
-        { tab: 'tabBtnDebt', panel: 'viewDebt' }
+        { tab: 'tabBtnDebt', panel: 'viewDebt' },
+        { tab: 'tabBtnAdmin', panel: 'viewAdmin' }
       ];
+      // The admin tab only exists for admin accounts.
+      let adminEnabled = false;
+      function availableViews() {
+        return VIEWS.filter(function (v) { return v.panel !== 'viewAdmin' || adminEnabled; });
+      }
       const TAB_ACTIVE_CLS = 'flex-1 min-w-0 min-h-[44px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-emerald-500 text-slate-950 shadow';
       const TAB_IDLE_CLS = 'flex-1 min-w-0 min-h-[44px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800/70';
       let activeView = 'viewTracker';
@@ -2800,6 +3245,7 @@
         if (panelId === 'viewTracker') renderTrackerAndKpis();
         else if (panelId === 'viewInterest') renderInterestView();
         else if (panelId === 'viewDebt') renderDebtPlanner();
+        else if (panelId === 'viewAdmin' && adminEnabled && Account) Account.renderAdmin();
       }
 
       function showView(panelId, moveFocus) {
@@ -2808,7 +3254,8 @@
           const tab = document.getElementById(v.tab);
           const panel = document.getElementById(v.panel);
           const isActive = v.panel === panelId;
-          tab.className = isActive ? TAB_ACTIVE_CLS : TAB_IDLE_CLS;
+          const available = v.panel !== 'viewAdmin' || adminEnabled;
+          tab.className = (isActive ? TAB_ACTIVE_CLS : TAB_IDLE_CLS) + (available ? '' : ' hidden');
           tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
           tab.setAttribute('tabindex', isActive ? '0' : '-1');
           panel.classList.toggle('hidden', !isActive);
@@ -2897,7 +3344,7 @@
         const last = state.lastBackupAt ? Date.parse(state.lastBackupAt) : 0;
         if (last && Date.now() - last < 30 * 24 * 60 * 60 * 1000) return;
         backupReminderShown = true;
-        showToast('بياناتك محفوظة في هذا المتصفح فقط. يُنصح بتنزيل نسخة احتياطية مرة كل شهر.', 'warn', { label: 'تنزيل الآن', onClick: downloadBackup });
+        showToast('يُنصح بتنزيل نسخة احتياطية من بياناتك مرة كل شهر والاحتفاظ بها خارج التطبيق.', 'warn', { label: 'تنزيل الآن', onClick: downloadBackup });
       }
 
       let listenersInitialized = false;
@@ -3126,20 +3573,36 @@
         });
 
         // Main tabs: click, and arrow keys (right-to-left: ArrowLeft moves forward).
-        VIEWS.forEach(function (v, i) {
+        VIEWS.forEach(function (v) {
           const tab = document.getElementById(v.tab);
           tab.addEventListener('click', function () { showView(v.panel, false); });
           tab.addEventListener('keydown', function (evt) {
+            const views = availableViews();
+            const i = views.indexOf(v);
             let next = -1;
-            if (evt.key === 'ArrowLeft') next = (i + 1) % VIEWS.length;
-            else if (evt.key === 'ArrowRight') next = (i - 1 + VIEWS.length) % VIEWS.length;
+            if (evt.key === 'ArrowLeft') next = (i + 1) % views.length;
+            else if (evt.key === 'ArrowRight') next = (i - 1 + views.length) % views.length;
             else if (evt.key === 'Home') next = 0;
-            else if (evt.key === 'End') next = VIEWS.length - 1;
+            else if (evt.key === 'End') next = views.length - 1;
             if (next === -1) return;
             evt.preventDefault();
-            showView(VIEWS[next].panel, true);
+            showView(views[next].panel, true);
           });
         });
+
+        // Account: save status, sign out, delete account.
+        document.getElementById('syncStatus').addEventListener('click', function () {
+          if (syncPhase === 'conflict') resolveConflict();
+          else if (dirty) {
+            retryDelay = 0;
+            uploadNow();
+          } else {
+            lastRefreshAt = 0;
+            refreshFromAccount();
+          }
+        });
+        document.getElementById('signOutBtn').addEventListener('click', signOutFlow);
+        document.getElementById('deleteAccountBtn').addEventListener('click', deleteAccountFlow);
 
         document.getElementById('activeMonthSelect').addEventListener('change', function (e) {
           state.activeMonth = e.target.value === 'ALL' || isValidYm(e.target.value) ? e.target.value : currentYm();
@@ -3680,7 +4143,7 @@
         document.getElementById('resetBackupBtn').addEventListener('click', downloadBackup);
         document.getElementById('confirmResetBtn').addEventListener('click', function () {
           closeDialog(resetDialog);
-          startFresh('تم حذف كل بياناتك من هذا المتصفح');
+          startFresh('تم حذف كل بياناتك');
         });
 
         const welcomeDialog = document.getElementById('welcomeDialog');
@@ -3747,28 +4210,33 @@
           window.Chart.defaults.locale = 'en-US';
           window.Chart.defaults.font.family = 'Cairo, system-ui, sans-serif';
         }
-        const loaded = loadInitialState();
-        state = loaded.state;
-        lastSavedStateJson = loaded.source === 'saved' ? JSON.stringify(state) : '';
         const ver = document.getElementById('appVersionLabel');
         if (ver) ver.textContent = APP_VERSION;
-        syncInputsFromState();
+        // Until someone signs in, an empty budget stands behind the sign-in screen.
+        state = getEmptyState();
+        const themeHint = storageGet(THEME_HINT_KEY);
+        if (themeHint === 'dark' || themeHint === 'light') state.theme = themeHint;
+        applyTheme();
         initEventListeners();
-        showView('viewTracker', false);
-        renderAll();
 
-        if (loaded.source === 'new') {
-          openWelcome();
-        } else if (loaded.source === 'migrated') {
-          flushSave();
-          showToast('تم نقل بياناتك من الإصدار السابق إلى هذا الإصدار.', 'ok');
+        if (!Account) {
+          console.error('PulseFin: the account module is missing');
+          return;
         }
+        Account.start({
+          onSignedIn: beginSession,
+          onSignedOut: function () {
+            stopSync();
+            window.location.reload();
+          },
+          toast: showToast,
+          confirm: askConfirm
+        });
 
         if (navigator.storage && typeof navigator.storage.persist === 'function') {
           // Asks the browser not to clear this site's data when space runs low.
           navigator.storage.persist().catch(function () { /* not supported everywhere */ });
         }
-        maybeRemindBackup();
       }
 
       if (document.readyState === 'loading') {

@@ -282,6 +282,7 @@ html.light .text-violet-300,
 html.light .text-violet-400 {
   color: #5b21b6 !important;
 }
+html.light .text-rose-200,
 html.light .text-rose-300,
 html.light .text-rose-400 {
   color: #be123c !important;
@@ -589,3 +590,29 @@ html.light tbody tr:hover {
 #allocSavingsSegment {
   background: linear-gradient(90deg, #15803D, #22C55E) !important;
 }
+
+/* Sign-in screen and sync status */
+.auth-spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  border: 2px solid rgba(148, 163, 184, 0.35);
+  border-top-color: #10b981;
+  animation: pf-spin 0.8s linear infinite;
+}
+@keyframes pf-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .auth-spinner { animation-duration: 2.4s; }
+}
+.sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #94a3b8;
+  flex-shrink: 0;
+}
+#syncStatus[data-phase="saved"] .sync-dot { background: #10b981; }
+#syncStatus[data-phase="saving"] .sync-dot { background: #38bdf8; }
+#syncStatus[data-phase="offline"] .sync-dot { background: #f59e0b; }
+#syncStatus[data-phase="conflict"] .sync-dot,
+#syncStatus[data-phase="error"] .sync-dot { background: #f43f5e; }
