@@ -1,0 +1,16 @@
+{
+  "name": "pulsefin-egp",
+  "version": "5.0.0",
+  "private": true,
+  "description": "PulseFin EGP: personal budgeting app that keeps its data on the user's device.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node tests/e2e.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.10.2",
+    "chart.js": "4.4.1",
+    "playwright": "^1.63.0",
+    "tailwindcss": "3.4.17"
+  }
+}

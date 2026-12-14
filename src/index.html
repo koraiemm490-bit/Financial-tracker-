@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- @CSP -->
+  <meta name="referrer" content="no-referrer" />
+  <title>نبض المالية — ميزانيتك الشخصية بالجنيه المصري</title>
+  <meta name="description" content="تطبيق شخصي لإدارة الميزانية بالجنيه المصري: متابعة المصروفات، المقارنة الشهرية، حاسبة الادخار والقروض، وخطة سداد الديون. بياناتك تبقى على جهازك." />
+  <meta name="theme-color" content="#F7F3EB" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Ctext x='32' y='42' font-size='26' font-family='Arial' font-weight='700' text-anchor='middle' fill='%23fff'%3E%D8%AC%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
+  <!-- @STYLES -->
+</head>
+<body class="text-slate-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 min-h-screen flex flex-col">
+  <a href="#mainContent" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:right-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-emerald-500 focus:text-slate-950 focus:font-bold focus:text-xs">تخطي إلى المحتوى الرئيسي</a>
+
+  <!-- إشعارات النظام -->
+  <div id="toastContainer" role="status" aria-live="polite" class="fixed bottom-5 left-5 z-50 pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- مدخل خفي لاستيراد ملف JSON -->
+  <input id="importJsonInput" aria-label="استيراد ملف JSON" type="file" accept=".json,application/json" class="hidden" />
+
+  <!-- نافذة تأكيد عامة (يملؤها السكربت) -->
+  <div id="confirmDialog" role="dialog" aria-modal="true" aria-labelledby="confirmDialogTitle" aria-describedby="confirmDialogMessage" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl my-8">
+      <h2 id="confirmDialogTitle" class="text-lg font-bold text-white mb-3"></h2>
+      <p id="confirmDialogMessage" class="text-sm text-slate-300 mb-6 leading-relaxed"></p>
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <button id="confirmDialogCancel" type="button" data-dialog-cancel class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition">إلغاء</button>
+        <button id="confirmDialogExtra" type="button" class="hidden min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 transition"></button>
+        <button id="confirmDialogOk" type="button" class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة حذف كل البيانات -->
+  <div id="resetDialog" role="dialog" aria-modal="true" aria-labelledby="resetDialogTitle" aria-describedby="resetDialogText" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl my-8">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-full bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 font-bold" aria-hidden="true">!</div>
+        <h2 id="resetDialogTitle" class="text-lg font-bold text-white">حذف كل بياناتك؟</h2>
+      </div>
+      <p id="resetDialogText" class="text-sm text-slate-300 mb-4 leading-relaxed">
+        سيُحذف من هذا المتصفح كل ما سجلته: المعاملات والديون والفئات والاختصارات وإعدادات الحاسبات، وتبدأ من صفحة فارغة.
+        يمكنك التراجع مباشرة بعد الحذف، لكن بعد إغلاق الصفحة لا يمكن الاسترجاع إلا من نسخة احتياطية.
+      </p>
+      <button id="resetBackupBtn" type="button" class="w-full mb-5 min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 transition">
+        تنزيل نسخة احتياطية أولاً
+      </button>
+      <div class="flex items-center justify-end gap-2">
+        <button id="cancelResetBtn" type="button" data-dialog-cancel class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition">إلغاء</button>
+        <button id="confirmResetBtn" type="button" class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white transition">حذف كل البيانات</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة الترحيب عند أول استخدام -->
+  <div id="welcomeDialog" role="dialog" aria-modal="true" aria-labelledby="welcomeDialogTitle" aria-describedby="welcomeDialogText" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl my-8 space-y-4">
+      <h2 id="welcomeDialogTitle" class="text-xl font-bold text-white">أهلاً بك في نبض المالية</h2>
+      <div id="welcomeDialogText" class="space-y-2 text-sm text-slate-300 leading-relaxed">
+        <p>تطبيق شخصي لمتابعة ميزانيتك بالجنيه المصري.</p>
+        <p><strong class="text-white">بياناتك تبقى على هذا الجهاز وفي هذا المتصفح فقط.</strong> لا يوجد حساب ولا خادم، ولا يُرسل أي شيء عبر الإنترنت. لذلك نزّل نسخة احتياطية من حين لآخر من قائمة "أدوات البيانات".</p>
+      </div>
+      <div class="grid gap-2">
+        <button id="welcomeStartEmptyBtn" type="button" data-dialog-cancel class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">ابدأ ببيانات فارغة</button>
+        <button id="welcomeSampleBtn" type="button" class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition">جرّب ببيانات تجريبية</button>
+        <button id="welcomeImportBtn" type="button" class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition">استعادة نسخة احتياطية</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="w-full max-w-full overflow-x-hidden border-b border-slate-800/80 bg-slate-900/75 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl nile-crest-badge flex items-center justify-center shadow-md font-extrabold text-sm">
+          ج.م
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">نبض المالية — مصر</h1>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">إصدار الجنيه المصري (ج.م)</span>
+            <span id="budgetHealthPill" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-500/15 text-slate-300 border border-slate-500/30">صحة الميزانية</span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">تتبع المصروفات والمقارنة الشهرية • ربط الفائض التلقائي • حاسبة الفوائد والديون بالأشهر</p>
+        </div>
+      </div>
+
+      <div class="w-full lg:w-auto flex flex-col items-stretch lg:items-end gap-2">
+        <div class="flex flex-wrap items-center justify-between lg:justify-end gap-1.5">
+
+          <div class="flex items-center gap-1.5">
+            <button id="themeToggleBtn" type="button" aria-label="تبديل المظهر الليلي والنهاري" class="min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold apple-pill-btn transition flex items-center gap-1.5">
+              <svg aria-hidden="true" class="w-3.5 h-3.5 text-[#FF9F0A]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+              </svg>
+              <span id="themeToggleLabel">الوضع النهاري</span>
+            </button>
+            <button id="appleToolsMenuBtn" type="button" aria-expanded="false" aria-controls="appleToolsTray" class="min-h-[34px] px-3 py-1 rounded-full text-xs font-bold apple-pill-btn transition flex items-center gap-1">
+              <span>⋯ أدوات البيانات</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- درج أدوات البيانات المنبثق بأسلوب Apple Pull-Down Toolbar -->
+        <div id="appleToolsTray" class="hidden flex-wrap items-center justify-end gap-1.5 pt-1.5 border-t border-white/10">
+          <button id="exportCsvBtn" type="button" class="min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold apple-pill-btn transition">
+            تصدير CSV
+          </button>
+          <button id="exportJsonBtn" type="button" class="min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold apple-pill-btn transition">
+            تنزيل نسخة احتياطية
+          </button>
+          <button id="importJsonBtn" type="button" class="min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold bg-[#0A84FF]/15 hover:bg-[#0A84FF]/25 text-[#0A84FF] border border-[#0A84FF]/30 transition">
+            استعادة نسخة احتياطية
+          </button>
+          <button id="openResetModalBtn" type="button" class="min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold bg-[#FF453A]/15 hover:bg-[#FF453A]/25 text-[#FF453A] border border-[#FF453A]/30 transition">
+            حذف كل البيانات
+          </button>
+          <button id="deleteLegacyDataBtn" type="button" class="hidden min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold apple-pill-btn transition">
+            حذف بيانات الإصدار السابق
+          </button>
+          <span id="lastBackupLabel" class="w-full text-left text-[11px] text-slate-400"></span>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main id="mainContent" class="max-w-7xl w-full max-w-full overflow-x-hidden mx-auto px-3 sm:px-6 py-5 flex-1 space-y-6">
+
+    <!-- تنبيه مشكلات الحفظ في المتصفح -->
+    <section id="storageBanner" role="alert" class="hidden bg-rose-950/70 border border-rose-700 rounded-2xl p-4 text-sm text-rose-100">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p id="storageBannerText" class="flex-1 min-w-[220px] leading-relaxed"></p>
+        <div class="flex items-center gap-2">
+          <button id="storageBannerBackupBtn" type="button" class="min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-rose-700 hover:bg-rose-50 transition">تنزيل نسخة احتياطية</button>
+          <button id="storageBannerCloseBtn" type="button" aria-label="إخفاء التنبيه" class="min-h-[40px] min-w-[40px] px-2 py-1.5 rounded-xl text-xs font-bold text-rose-100 hover:bg-rose-900 transition">✕</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- تنبيه البيانات التجريبية -->
+    <section id="sampleBanner" aria-label="بيانات تجريبية" class="hidden bg-amber-500/10 border border-amber-500/40 rounded-2xl p-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
+        <p class="text-amber-200 leading-relaxed"><strong>أنت تشاهد بيانات تجريبية.</strong> جرّب التطبيق بحرية، ثم امسحها لتبدأ بأرقامك الحقيقية.</p>
+        <button id="clearSampleBtn" type="button" class="min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">مسح البيانات التجريبية</button>
+      </div>
+    </section>
+
+
+    <!-- بطاقة Apple Card Titanium الذكية ومؤشرات المحفظة -->
+    <section aria-label="المؤشرات المالية الرئيسية" class="apple-wallet-hero-section p-4 sm:p-6 space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <!-- المؤشر 1: بطاقة تيتانيوم الرئيسية (Apple Card Titanium Hero) -->
+        <div class="lg:col-span-5 apple-titanium-card rounded-[24px] p-5 flex flex-col justify-between relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="apple-chip-emv" aria-hidden="true"></span>
+              <span class="text-xs font-extrabold tracking-tight uppercase opacity-80">Nile Private Wealth • النيل والذهب • ج.م</span>
+            </div>
+            <span id="kpiCashFlowBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/30">فائض</span>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-medium text-slate-400">صافي التدفق للشهر المحدد</span>
+            </div>
+            <div id="kpiNetCashFlow" class="text-2xl font-bold font-mono tabular-nums text-white" dir="ltr">0 ج.م</div>
+            <div class="mt-2 flex items-center justify-between text-xs text-slate-400 tabular-nums">
+              <span>الدخل: <strong id="kpiIncomeSub" class="text-emerald-400" dir="ltr">0 ج.م</strong></span>
+              <span>المنصرف: <strong id="kpiExpenseSub" class="text-rose-400" dir="ltr">0 ج.م</strong></span>
+            </div>
+          </div>
+          <button id="syncSurplusBtn" type="button" class="mt-3 w-full min-h-[36px] px-3 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition flex items-center justify-center gap-1.5">
+            <span>⚡ توجيه الفائض إلى الادخار أو الديون</span>
+          </button>
+        </div>
+
+        <!-- شبكة مؤشرات Apple Wallet Bento الثلاثية -->
+        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <!-- المؤشر 2: معدل الادخار وسداد الديون -->
+        <div class="apple-bento-tile rounded-[20px] p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-medium text-slate-400">نسبة الادخار وسداد الديون</span>
+              <span id="kpiSavingsBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-300">المستهدف 20%</span>
+            </div>
+            <div id="kpiSavingsRate" class="text-2xl font-bold font-mono tabular-nums text-white" dir="ltr">0.0%</div>
+          </div>
+          <div id="kpiFrameworkSub" class="mt-2 text-xs text-slate-400 truncate">
+            توزيع 50/30/20 مفعل
+          </div>
+        </div>
+
+        <!-- المؤشر 3: إجمالي الديون النشطة -->
+        <div class="apple-bento-tile rounded-[20px] p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-medium text-slate-400">إجمالي الديون النشطة</span>
+              <span id="kpiDebtCountBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">0 حسابات</span>
+            </div>
+            <div id="kpiTotalDebt" class="text-2xl font-bold font-mono tabular-nums text-white" dir="ltr">0 ج.م</div>
+          </div>
+          <div id="kpiWeightedApr" class="mt-2 text-xs text-slate-400 tabular-nums">
+            متوسط الفائدة المرجح: 0.00%
+          </div>
+        </div>
+
+        <!-- المؤشر 4: التوفير المتوقع في الفوائد -->
+        <div class="apple-bento-tile rounded-[20px] p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-medium text-slate-400">توفير الفوائد (الانهيار)</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#5E5CE6]/20 text-[#BF5AF2]">مقابل الحد الأدنى</span>
+            </div>
+            <div id="kpiInterestImpact" class="text-2xl font-bold font-mono tabular-nums text-[#30D158]" dir="ltr">0 ج.م</div>
+          </div>
+          <div id="kpiInterestSub" class="mt-2 text-xs text-slate-400 tabular-nums">
+            تسريع موعد التخلص من الديون
+          </div>
+        </div>
+        </div>
+      </div>
+
+      <!-- شريط التوزيع اللحظي للدخل بالجنيه المصري -->
+      <div class="space-y-2 pt-1">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="font-semibold text-slate-200">التوزيع الفعلي للدخل الشهري (ج.م)</span>
+            <span id="surplusSyncedBadge" class="hidden text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">تم توجيه الفائض</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-4 text-[11px] tabular-nums">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500 inline-block"></span>الأساسيات: <strong id="allocNeedsLabel" class="text-white font-mono">0%</strong></span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block"></span>الرغبات: <strong id="allocWantsLabel" class="text-white font-mono">0%</strong></span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span>الادخار والديون: <strong id="allocSavingsLabel" class="text-white font-mono">0%</strong></span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-700 inline-block"></span>غير مخصص: <strong id="allocUnspentLabel" class="text-slate-300 font-mono">0%</strong></span>
+          </div>
+        </div>
+        <div class="apple-wallet-spectrum-bar w-full overflow-hidden flex gap-1">
+          <div id="allocNeedsSegment" class="h-full bg-sky-500 transition-all duration-300" style="width: 0%"></div>
+          <div id="allocWantsSegment" class="h-full bg-amber-500 transition-all duration-300" style="width: 0%"></div>
+          <div id="allocSavingsSegment" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- تبويبات التنقل الرئيسية -->
+    <nav aria-label="أقسام التطبيق" class="apple-segmented-nav p-1.5 rounded-[18px]">
+      <div role="tablist" aria-label="أقسام التطبيق" class="grid grid-cols-1 sm:grid-cols-3 items-center gap-1.5">
+      <button id="tabBtnTracker" type="button" role="tab" aria-controls="viewTracker" class="flex-1 min-w-0 min-h-[44px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-emerald-500 text-slate-950 shadow">
+        <svg aria-hidden="true" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+        <span>1. متابعة المصروفات والمقارنة الشهرية</span>
+      </button>
+      <button id="tabBtnInterest" type="button" role="tab" aria-controls="viewInterest" class="flex-1 min-w-0 min-h-[44px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800/70">
+        <svg aria-hidden="true" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>2. حاسبة الفوائد والقروض (بالأشهر)</span>
+      </button>
+      <button id="tabBtnDebt" type="button" role="tab" aria-controls="viewDebt" class="flex-1 min-w-0 min-h-[44px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800/70">
+        <svg aria-hidden="true" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+        </svg>
+        <span>3. خطة سداد الديون (الانهيار والكرة الثلجية)</span>
+      </button>
+      </div>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- القسم الأول: متابعة المصروفات والمقارنة الشهرية -->
+    <!-- ========================================== -->
+    <section id="viewTracker" role="tabpanel" aria-labelledby="tabBtnTracker" tabindex="-1" class="space-y-6">
+      <!-- مستشار استراتيجية الميزانية الذكي ومحرك تشخيص الحالات المالية -->
+      <div id="adaptiveStrategyAdvisorCard" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="diagCaseTag" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">تشخيص الحالة المالية النشطة</span>
+              <span id="diagDebtMethodBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">خطة السداد الموصى بها</span>
+            </div>
+            <h2 id="diagStrategyName" class="text-base sm:text-lg font-bold text-white">استراتيجية الميزانية المخصصة لحالتك</h2>
+            <p id="diagRationaleText" class="text-xs text-slate-300 leading-relaxed">يتم تحليل صافي الدخل الشهري وإجمالي الديون والمصروفات الفعلية لاختيار أفضل معادلة توزيع مالي لحالتك.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="applyAdaptiveStrategyBtn" type="button" class="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow">
+              ⚡ تطبيق هذه الاستراتيجية وتوزيع السقوف تلقائياً
+            </button>
+            <button id="toggleInlineSurveyBtn" type="button" aria-controls="inlineSurveyForm" aria-expanded="false" class="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+              📋 استبيان تشخيص وتعديل الحالة المالية
+            </button>
+          </div>
+        </div>
+
+        <!-- المؤشرات التشخيصية الأربعة (نسبة المصروفات، عبء القسط الشهري DTI، الدين السنوي 20/10، والتوزيع الموصى به) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-3 space-y-1">
+            <span class="text-[11px] text-slate-400">نسبة المصروفات الأساسية للدخل</span>
+            <div id="diagExpRatio" class="text-lg font-extrabold font-mono text-white num-ltr">0%</div>
+            <span id="diagExpRatioSub" class="text-[11px] text-slate-400 block">المعيار القياسي: حتى 50%–65%</span>
+          </div>
+          <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-3 space-y-1">
+            <span class="text-[11px] text-slate-400">عبء أقساط الديون الشهري (DTI)</span>
+            <div id="diagDtiRatio" class="text-lg font-extrabold font-mono text-white num-ltr">0%</div>
+            <span id="diagDtiRatioSub" class="text-[11px] text-slate-400 block">قاعدة 20/10: الأمان أقل من 10%–15%</span>
+          </div>
+          <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-3 space-y-1">
+            <span class="text-[11px] text-slate-400">إجمالي الدين إلى الدخل السنوي</span>
+            <div id="diagAnnualDebtRatio" class="text-lg font-extrabold font-mono text-white num-ltr">0%</div>
+            <span id="diagAnnualDebtSub" class="text-[11px] text-slate-400 block">قاعدة 20/10: السقف الآمن 20%</span>
+          </div>
+          <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-3 space-y-1">
+            <span class="text-[11px] text-slate-400">معادلة التوزيع الموصى بها (ج.م)</span>
+            <div id="diagSplitRatiosText" class="text-base font-extrabold font-mono text-emerald-400 num-ltr">50% / 30% / 20%</div>
+            <span id="diagSplitEgpSub" class="text-[11px] text-slate-300 block font-mono">أساسيات • رغبات • ادخار وديون</span>
+          </div>
+        </div>
+
+        <!-- استبيان تشخيص الحالة المالية التفاعلي (قابل للفتح والتحديث في أي وقت) -->
+        <form id="inlineSurveyForm" class="hidden bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-3.5" novalidate>
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+            <div>
+              <h3 class="text-xs font-bold text-white">📋 استبيان تحليل الحالة المالية وتخصيص الاستراتيجية (ج.م)</h3>
+              <p class="text-[11px] text-slate-400">عدّل بيانات الدخل والمصروفات وإجمالي الديون لاختبار أي حالة مالية وتطبيق أفضل استراتيجية ميزانية لها فوراً.</p>
+            </div>
+            <span class="text-[11px] text-emerald-400 font-semibold">يشمل 6 استراتيجيات مالية قياسية</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            <div>
+              <label for="survIncome" class="block text-[11px] text-slate-300 mb-1">صافي الدخل الشهري (ج.م)</label>
+              <input id="survIncome" type="number" min="1" max="10000000000" step="any" required class="w-full min-h-[38px] bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white font-mono num-ltr" />
+            </div>
+            <div>
+              <label for="survExpenses" class="block text-[11px] text-slate-300 mb-1">المصروفات الشهرية (ج.م)</label>
+              <input id="survExpenses" type="number" min="0" max="10000000000" step="any" class="w-full min-h-[38px] bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white font-mono num-ltr" />
+            </div>
+            <div>
+              <label for="survTotalDebt" class="block text-[11px] text-slate-300 mb-1">إجمالي الديون المتبقية (ج.م)</label>
+              <input id="survTotalDebt" type="number" min="0" max="10000000000" step="any" class="w-full min-h-[38px] bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white font-mono num-ltr" />
+            </div>
+            <div>
+              <label for="survMonthlyDebtPay" class="block text-[11px] text-slate-300 mb-1">الأقساط الشهرية (ج.م)</label>
+              <input id="survMonthlyDebtPay" type="number" min="0" max="10000000000" step="any" class="w-full min-h-[38px] bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white font-mono num-ltr" />
+            </div>
+            <div>
+              <label for="survDebtType" class="block text-[11px] text-slate-300 mb-1">طبيعة فائدة الديون</label>
+              <select id="survDebtType" class="w-full min-h-[38px] bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 text-xs text-white">
+                <option value="high_apr">قروض / بطاقات بفائدة (&gt; 15%)</option>
+                <option value="zero_apr">أقساط بدون فوائد (0%)</option>
+                <option value="none">لا توجد ديون</option>
+              </select>
+            </div>
+            <div>
+              <label for="survGoal" class="block text-[11px] text-slate-300 mb-1">الهدف المالي الأول</label>
+              <select id="survGoal" class="w-full min-h-[38px] bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 text-xs text-white">
+                <option value="debt_free">التخلص السريع من الديون</option>
+                <option value="emergency_fund">بناء صندوق طوارئ</option>
+                <option value="expense_control">ضبط المصروفات</option>
+                <option value="wealth_growth">تنمية الثروة والاستثمار</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] text-slate-400">أمثلة لملء الحقول:</span>
+              <button type="button" data-case-preset="25000|21500|85000|4500|high_apr|debt_free" class="survey-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 hover:bg-slate-800 text-rose-300 border border-slate-700">1. حالة طوارئ وعجز</button>
+              <button type="button" data-case-preset="35000|16500|105000|6500|high_apr|debt_free" class="survey-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 hover:bg-slate-800 text-amber-300 border border-slate-700">2. ديون بفائدة مرتفعة</button>
+              <button type="button" data-case-preset="28000|14000|36000|3500|zero_apr|debt_free" class="survey-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 hover:bg-slate-800 text-sky-300 border border-slate-700">3. أقساط 0% متعددة</button>
+              <button type="button" data-case-preset="22000|14500|0|0|none|emergency_fund" class="survey-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 hover:bg-slate-800 text-emerald-300 border border-slate-700">4. مصروفات معيشة مرتفعة (65/10/25)</button>
+              <button type="button" data-case-preset="30000|14500|0|0|none|expense_control" class="survey-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 hover:bg-slate-800 text-emerald-300 border border-slate-700">5. توازن قياسي (50/30/20)</button>
+              <button type="button" data-case-preset="50000|17500|0|0|none|wealth_growth" class="survey-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 hover:bg-slate-800 text-violet-300 border border-slate-700">6. فائض مرتفع وتنمية ثروة (40/20/40)</button>
+            </div>
+            <button id="runSurveyAnalysisBtn" type="submit" class="min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+              تحليل وتطبيق
+            </button>
+          </div>
+        </form>
+      </div>
+      <!-- شريط قاعدة 50/30/20 واختيار الشهر النشط -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-white">توزيع الميزانية ومؤشر قاعدة 50/30/20</h2>
+            <p class="text-xs text-slate-400">اختر الشهر لعرض استهلاك ميزانيته وفق قاعدة 50% أساسيات / 30% رغبات / 20% ادخار وسداد ديون أو السقوف المخصصة.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2 bg-slate-950 border border-emerald-500/40 rounded-xl px-3 py-1.5 min-h-[40px]">
+              <label for="activeMonthSelect" class="text-xs font-semibold text-emerald-300">الشهر المعروض:</label>
+              <select id="activeMonthSelect" class="bg-transparent text-xs font-bold text-white focus:outline-none"></select>
+            </div>
+
+            <div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 min-h-[40px]">
+              <label for="monthlyIncomeInput" class="text-xs text-slate-400">صافي الدخل الشهري (ج.م):</label>
+              <input id="monthlyIncomeInput" type="number" min="0" max="10000000000" step="any" inputmode="decimal" placeholder="مثلاً 25000" class="w-28 bg-transparent text-sm font-mono font-semibold text-emerald-400 focus:outline-none text-left tabular-nums" dir="ltr" />
+            </div>
+
+            <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
+              <button id="mode503020Btn" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 transition">
+                قاعدة 50/30/20
+              </button>
+              <button id="modeZeroBasedBtn" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+                سقوف الفئات المخصصة
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- بطاقات التوزيع الثلاث (50 / 30 / 20) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+          <!-- الأساسيات 50% -->
+          <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-4">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span id="bucketNeedsTitle" class="font-semibold text-sky-400">الأساسيات (المستهدف 50%)</span>
+              <span id="bucketNeedsPct" class="font-mono tabular-nums text-slate-300">0% مستخدم</span>
+            </div>
+            <div class="flex items-baseline justify-between mb-2">
+              <span id="bucketNeedsSpent" class="text-lg font-bold font-mono tabular-nums text-white" dir="ltr">0 ج.م</span>
+              <span id="bucketNeedsTarget" class="text-xs font-mono tabular-nums text-slate-400">من أصل 17,500 ج.م</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+              <div id="bucketNeedsBar" class="h-full bg-sky-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- الرغبات 30% -->
+          <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-4">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span id="bucketWantsTitle" class="font-semibold text-amber-400">الرغبات (المستهدف 30%)</span>
+              <span id="bucketWantsPct" class="font-mono tabular-nums text-slate-300">0% مستخدم</span>
+            </div>
+            <div class="flex items-baseline justify-between mb-2">
+              <span id="bucketWantsSpent" class="text-lg font-bold font-mono tabular-nums text-white" dir="ltr">0 ج.م</span>
+              <span id="bucketWantsTarget" class="text-xs font-mono tabular-nums text-slate-400">من أصل 10,500 ج.م</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+              <div id="bucketWantsBar" class="h-full bg-amber-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- الادخار والديون 20% -->
+          <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-4">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span id="bucketSavingsTitle" class="font-semibold text-emerald-400">الادخار وسداد الديون (20%)</span>
+              <span id="bucketSavingsPct" class="font-mono tabular-nums text-slate-300">0% محقق</span>
+            </div>
+            <div class="flex items-baseline justify-between mb-2">
+              <span id="bucketSavingsSpent" class="text-lg font-bold font-mono tabular-nums text-white" dir="ltr">0 ج.م</span>
+              <span id="bucketSavingsTarget" class="text-xs font-mono tabular-nums text-slate-400">الهدف 7,000 ج.م</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+              <div id="bucketSavingsBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- مفتاح التبديل الفرعي لتقليل ازدحام الصفحة (Option A Progressive Disclosure Sub-Tab Toggle) -->
+        <div class="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+          <span class="text-xs font-semibold text-slate-300">طريقة عرض لوحة الميزانية (لتقليل التمرير الطويل):</span>
+          <div class="inline-flex flex-wrap rounded-xl bg-slate-950 p-1 border border-slate-800 gap-1">
+            <button id="subViewDailyBtn" type="button" aria-pressed="false" class="min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition">
+              سجل المعاملات واستهلاك الفئات
+            </button>
+            <button id="subViewMomBtn" type="button" aria-pressed="false" class="min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">
+              المقارنة الشهرية (شهر بشهر)
+            </button>
+            <button id="subViewAllBtn" type="button" aria-pressed="false" class="min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+              عرض الكل معاً
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================================================== -->
+      <!-- قسم المقارنة الشهرية (مخفي افتراضياً لتقليل التمرير، يظهر بالتبديل) -->
+      <!-- ==================================================== -->
+      <div id="monthComparisonSection" class="hidden bg-slate-900/95 border border-emerald-500/30 rounded-2xl p-5 space-y-5 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold text-white">المقارنة الشهرية للميزانية والمصروفات (شهر بشهر)</h2>
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">تحليل التغير الشهري</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">قارن الدخل والإنفاق والادخار بين أي شهرين لمعرفة البنود التي زادت أو انخفضت بالجنيه المصري والنسبة المئوية.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 min-h-[40px]">
+              <label for="compareMonthA" class="text-xs text-emerald-300 font-semibold">الشهر الحالي (أ):</label>
+              <select id="compareMonthA" class="bg-transparent text-xs font-bold text-white focus:outline-none"></select>
+            </div>
+
+            <button id="swapMonthsBtn" type="button" aria-label="تبديل الشهرين" class="min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition flex items-center gap-1">
+              <span>⇄ تبديل</span>
+            </button>
+
+            <div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 min-h-[40px]">
+              <label for="compareMonthB" class="text-xs text-sky-300 font-semibold">شهر المقارنة (ب):</label>
+              <select id="compareMonthB" class="bg-transparent text-xs font-bold text-white focus:outline-none"></select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 بطاقات مقارنة شهرية -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+            <span class="text-[11px] text-slate-400 block mb-1">إجمالي الدخل (الشهر أ مقابل ب)</span>
+            <div id="momIncomeVal" class="text-base font-bold font-mono text-white tabular-nums" dir="ltr">0 ج.م</div>
+            <div id="momIncomeDelta" class="text-[11px] font-mono mt-1 text-slate-400 tabular-nums">—</div>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+            <span class="text-[11px] text-slate-400 block mb-1">إجمالي المصروفات (الشهر أ مقابل ب)</span>
+            <div id="momExpenseVal" class="text-base font-bold font-mono text-white tabular-nums" dir="ltr">0 ج.م</div>
+            <div id="momExpenseDelta" class="text-[11px] font-mono mt-1 text-slate-400 tabular-nums">—</div>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+            <span class="text-[11px] text-slate-400 block mb-1">صافي التدفق النقدي</span>
+            <div id="momNetVal" class="text-base font-bold font-mono text-white tabular-nums" dir="ltr">0 ج.م</div>
+            <div id="momNetDelta" class="text-[11px] font-mono mt-1 text-slate-400 tabular-nums">—</div>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+            <span class="text-[11px] text-slate-400 block mb-1">مخصص الادخار وسداد الديون</span>
+            <div id="momSavingsVal" class="text-base font-bold font-mono text-white tabular-nums" dir="ltr">0 ج.م</div>
+            <div id="momSavingsDelta" class="text-[11px] font-mono mt-1 text-slate-400 tabular-nums">—</div>
+          </div>
+        </div>
+
+        <!-- الرسم البياني وجدول المقارنة الشهرية جنباً إلى جنب -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div class="lg:col-span-6 bg-slate-950/60 border border-slate-800 rounded-xl p-4">
+            <h3 class="text-xs font-bold text-slate-200 mb-2">مقارنة الإنفاق حسب الفئة بين الشهرين (ج.م)</h3>
+            <div class="relative h-72">
+              <canvas id="momComparisonChart" role="img" aria-label="رسم بياني يقارن إنفاق الشهرين لكل فئة. الأرقام نفسها في الجدول المجاور."></canvas>
+            </div>
+          </div>
+
+          <div tabindex="0" role="region" aria-label="جدول المقارنة الشهرية حسب الفئة" class="lg:col-span-6 bg-slate-950/60 border border-slate-800 rounded-xl p-4 overflow-x-auto max-h-80">
+            <h3 class="text-xs font-bold text-slate-200 mb-2">جدول الفروق الشهرية لكل فئة (شهر بشهر)</h3>
+            <table class="w-full text-right border-collapse">
+              <th scope="col"ead class="sticky top-0 bg-slate-950">
+                <tr class="border-b border-slate-800 text-[11px] font-semibold text-slate-400">
+                  <th scope="col" class="py-2 px-2">الفئة</th>
+                  <th scope="col" id="momColHeaderB" class="py-2 px-2 text-left">شهر المقارنة (ب)</th>
+                  <th scope="col" id="momColHeaderA" class="py-2 px-2 text-left">الشهر الحالي (أ)</th>
+                  <th scope="col" class="py-2 px-2 text-left">الفرق (ج.م)</th>
+                  <th scope="col" class="py-2 px-2 text-left">التغير %</th>
+                </tr>
+              </thead>
+              <tbody id="momTableBody" class="divide-y divide-slate-800/60 text-xs font-mono tabular-nums"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- مساحة العمل اليومية للميزانية (Option A Daily Workspace Wrapper) -->
+      <div id="trackerMainWorkspace" class="space-y-6">
+        <!-- الشبكة الوسطى: نموذج إضافة معاملة + استهلاك الفئات | الرسوم البيانية -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- العمود الأيمن (7 أعمدة): إضافة معاملة وسقوف الفئات -->
+          <div class="lg:col-span-7 space-y-6">
+            <!-- نموذج تسجيل معاملة + قوالب سريعة بنقرة واحدة -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3">
+              <div class="space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="text-sm font-bold text-white">تسجيل معاملة دخل أو مصروف (ج.م)</h3>
+                  <button id="toggleQuickTplManagerBtn" type="button" aria-controls="quickTplManagerPanel" aria-expanded="false" class="min-h-[34px] px-3 py-1 rounded-full text-[11px] font-bold bg-[#0A84FF]/15 hover:bg-[#0A84FF]/25 text-[#0A84FF] border border-[#0A84FF]/35 transition flex items-center gap-1.5">
+                    <span>⚙️ تخصيص الاختصارات السريعة (+ / حذف / تعديل)</span>
+                  </button>
+                </div>
+
+                <!-- شريط أزرار الإضافة السريعة القابلة للتخصيص -->
+                <div id="quickTemplatesBar" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="قوالب إضافة سريعة قابلة للتخصيص"></div>
+
+                <!-- لوحة تخصيص وإضافة وحذف وتعديل قوالب الإضافة السريعة -->
+                <div id="quickTplManagerPanel" class="hidden bg-slate-950/90 border border-slate-800 rounded-2xl p-3.5 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
+                    <div>
+                      <h4 class="text-xs font-bold text-white">تخصيص أزرار الإضافة السريعة (ج.م)</h4>
+                      <p class="text-[11px] text-slate-400">أضف اختصارك الخاص، أو عدّل اسم ومبلغ أي اختصار حالي، أو احذفه بنقرة واحدة.</p>
+                    </div>
+                    <button id="resetQuickTplBtn" type="button" class="min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                      استعادة الافتراضي
+                    </button>
+                  </div>
+
+                  <!-- نموذج إضافة زر اختصار سريع جديد -->
+                  <form id="addQuickTplForm" class="grid grid-cols-1 sm:grid-cols-6 gap-2" novalidate>
+                    <div class="sm:col-span-2">
+                      <label for="quickTplLabel" class="block text-[11px] text-slate-400 mb-1">اسم الزر (الاختصار)</label>
+                      <input id="quickTplLabel" type="text" required placeholder="مثال: بنزين / جيم / إيجار" class="min-h-[38px] w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white" />
+                    </div>
+                    <div class="sm:col-span-1">
+                      <label for="quickTplAmount" class="block text-[11px] text-slate-400 mb-1">المبلغ (ج.م)</label>
+                      <input id="quickTplAmount" type="number" min="0.01" max="10000000000" step="0.01" inputmode="decimal" required placeholder="500" class="min-h-[38px] w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white font-mono" dir="ltr" />
+                    </div>
+                    <div class="sm:col-span-1">
+                      <label for="quickTplType" class="block text-[11px] text-slate-400 mb-1">النوع</label>
+                      <select id="quickTplType" class="min-h-[38px] w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 text-xs text-white">
+                        <option value="expense" selected>مصروف (-)</option>
+                        <option value="income">دخل (+)</option>
+                      </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label for="quickTplCategory" class="block text-[11px] text-slate-400 mb-1">الفئة</label>
+                      <select id="quickTplCategory" class="min-h-[38px] w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 text-xs text-white"></select>
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label for="quickTplBucket" class="block text-[11px] text-slate-400 mb-1">المجموعة</label>
+                      <select id="quickTplBucket" class="min-h-[38px] w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 text-xs text-white">
+                        <option value="Need" selected>أساسيات</option>
+                        <option value="Want">رغبات</option>
+                        <option value="Savings/Debt">ادخار وسداد ديون</option>
+                        <option value="Income">دخل شهري</option>
+                      </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label for="quickTplMethod" class="block text-[11px] text-slate-400 mb-1">وسيلة الدفع</label>
+                      <select id="quickTplMethod" class="min-h-[38px] w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 text-xs text-white">
+                        <option value="Wallet" selected>محفظة إلكترونية</option>
+                        <option value="Card">بطاقة بنكية</option>
+                        <option value="Cash">نقدي (كاش)</option>
+                        <option value="Bank Transfer">تحويل بنكي / إنستا باي</option>
+                      </select>
+                    </div>
+                    <div class="sm:col-span-2 flex items-end">
+                      <button id="addQuickTplSubmitBtn" type="submit" class="w-full min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0A84FF] hover:bg-[#007AFF] text-white transition">
+                        + إضافة الاختصار السريع
+                      </button>
+                    </div>
+                  </form>
+
+                  <!-- قائمة تعديل وحذف الاختصارات الحالية -->
+                  <div id="quickTplEditList" class="space-y-1.5 max-h-48 overflow-y-auto pt-1"></div>
+                </div>
+              </div>
+
+              <form id="txForm" class="grid grid-cols-1 sm:grid-cols-6 gap-3">
+                <div class="sm:col-span-2">
+                  <label for="txType" class="block text-xs text-slate-400 mb-1">نوع المعاملة</label>
+                  <select id="txType" class="min-h-[40px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <option value="expense">مصروف (-)</option>
+                    <option value="income">دخل (+)</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="txDate" class="block text-xs text-slate-400 mb-1">التاريخ</label>
+                  <input id="txDate" type="date" required class="min-h-[40px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="txAmount" class="block text-xs text-slate-400 mb-1">المبلغ (ج.م)</label>
+                  <input id="txAmount" type="number" min="0.01" max="10000000000" step="0.01" inputmode="decimal" placeholder="مثلاً: 450" required class="min-h-[40px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" dir="ltr" />
+                </div>
+
+                <div class="sm:col-span-3">
+                  <label for="txDesc" class="block text-xs text-slate-400 mb-1">البيان / الجهة</label>
+                  <input id="txDesc" type="text" maxlength="120" placeholder="مثلاً: اشتراك إنترنت WE، مشتريات سوبر ماركت" required class="min-h-[40px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+
+                <div class="sm:col-span-3">
+                  <label for="txCategory" class="block text-xs text-slate-400 mb-1">الفئة</label>
+                  <select id="txCategory" class="min-h-[40px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label for="txBucket" class="block text-xs text-slate-400 mb-1">المجموعة</label>
+                  <select id="txBucket" class="min-h-[40px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <option value="Need">أساسيات</option>
+                    <option value="Want">رغبات</option>
+                    <option value="Savings/Debt">ادخار وسداد ديون</option>
+                    <option value="Income">دخل (+)</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="txMethod" class="block text-xs text-slate-400 mb-1">وسيلة الدفع</label>
+                  <select id="txMethod" class="min-h-[40px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <option value="Card">بطاقة بنكية</option>
+                    <option value="Cash">نقدي (كاش)</option>
+                    <option value="Bank Transfer">إنستا باي / تحويل بنكي</option>
+                    <option value="Wallet">محفظة إلكترونية</option>
+                  </select>
+                </div>
+
+                <div class="sm:col-span-4 flex flex-wrap items-end gap-2">
+                  <button id="txSubmitBtn" type="submit" class="flex-1 min-w-[140px] min-h-[40px] py-2 px-4 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow">
+                    + إضافة معاملة
+                  </button>
+                  <button id="saveCurrentTxAsQuickTplBtn" type="button" class="min-h-[40px] py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 font-bold text-xs transition whitespace-nowrap">
+                    ⚡ حفظ كاختصار سريع
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- أشرطة استهلاك الفئات والسقوف الشهرية (قابلة للتخصيص والإضافة والحذف) -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-white">معدل استهلاك الفئات والسقوف الشهرية (ج.م)</h3>
+                  <p class="text-xs text-slate-400">أضف أو احذف أي فئة، أو عدّل سقفها الشهري وتصنيفها مباشرة.</p>
+                </div>
+                <span id="totalCapSummary" class="text-xs font-mono text-slate-300 tabular-nums">إجمالي السقوف: 0 ج.م</span>
+              </div>
+
+              <!-- نموذج إضافة فئة مخصصة جديدة -->
+              <form id="addCategoryForm" class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                <div class="sm:col-span-5">
+                  <label for="newCatName" class="block text-[11px] text-slate-400 mb-1">اسم الفئة الجديدة</label>
+                  <input id="newCatName" type="text" placeholder="مثلاً: الصحة والأدوية، التعليم، الصيانة" required class="min-h-[38px] w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+                <div class="sm:col-span-3">
+                  <label for="newCatBucket" class="block text-[11px] text-slate-400 mb-1">التصنيف</label>
+                  <select id="newCatBucket" class="min-h-[38px] w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <option value="Need">أساسيات</option>
+                    <option value="Want">رغبات</option>
+                    <option value="Savings/Debt">ادخار وديون</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-4 flex items-end gap-2">
+                  <div class="flex-1">
+                    <label for="newCatCap" class="block text-[11px] text-slate-400 mb-1">السقف (ج.م)</label>
+                    <input id="newCatCap" type="number" min="0" max="10000000000" step="any" placeholder="1500" class="min-h-[38px] w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white text-left focus:outline-none focus:ring-2 focus:ring-emerald-500" dir="ltr" />
+                  </div>
+                  <button id="addCategoryBtn" type="submit" class="min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition shrink-0">
+                    + إضافة فئة
+                  </button>
+                </div>
+              </form>
+
+              <div id="categoryBurnList" class="space-y-3"></div>
+            </div>
+          </div>
+
+          <!-- العمود الأيسر (5 أعمدة): الرسوم البيانية للمصروفات -->
+          <div class="lg:col-span-5 space-y-6">
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
+              <h3 class="text-sm font-bold text-white mb-1">توزيع المصروفات حسب الفئة (ج.م)</h3>
+              <p class="text-xs text-slate-400 mb-3">الحصة النسبية لكل بند في الشهر المحدد</p>
+              <div class="relative h-72">
+                <canvas id="spendingDoughnutChart" role="img" aria-label="رسم دائري لتوزيع الإنفاق على الفئات في الشهر المعروض."></canvas>
+              </div>
+            </div>
+
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
+              <h3 class="text-sm font-bold text-white mb-1">مقارنة السقف الشهري بالإنفاق الفعلي</h3>
+              <p class="text-xs text-slate-400 mb-3">متابعة الالتزام بالميزانية لكل فئة بالجنيه المصري</p>
+              <div class="relative h-72">
+                <canvas id="budgetVsActualChart" role="img" aria-label="رسم بياني يقارن الإنفاق الفعلي بسقف كل فئة. الأرقام نفسها في قائمة الفئات."></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- جدول سجل المعاملات مع التعديل المباشر (Inline Edit) والبحث والتصفية -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-white">سجل المعاملات المالية التفاعلي (يدعم التعديل المباشر)</h3>
+              <p id="txCountLabel" class="text-xs text-slate-400">عرض 0 معاملات</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="txSearch" class="sr-only">بحث في المعاملات</label>
+              <input id="txSearch" type="text" placeholder="ابحث بالبيان أو الجهة..." class="min-h-[38px] bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+
+              <label for="txFilterCategory" class="sr-only">تصفية حسب الفئة</label>
+              <select id="txFilterCategory" class="min-h-[38px] bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+
+              <label for="txFilterBucket" class="sr-only">تصفية حسب المجموعة</label>
+              <select id="txFilterBucket" class="min-h-[38px] bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="ALL">كل المجموعات</option>
+                <option value="Need">أساسيات</option>
+                <option value="Want">رغبات</option>
+                <option value="Savings/Debt">ادخار وديون</option>
+                <option value="Income">دخل (+)</option>
+              </select>
+
+              <button id="clearFiltersBtn" type="button" class="min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                مسح التصفية
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-right border-collapse">
+              <th scope="col"ead>
+                <tr class="border-b border-slate-800 text-[11px] font-semibold text-slate-400">
+                  <th scope="col" class="py-2.5 px-3">التاريخ</th>
+                  <th scope="col" class="py-2.5 px-3">البيان</th>
+                  <th scope="col" class="py-2.5 px-3">الفئة</th>
+                  <th scope="col" class="py-2.5 px-3">التصنيف</th>
+                  <th scope="col" class="py-2.5 px-3">وسيلة الدفع</th>
+                  <th scope="col" class="py-2.5 px-3 text-left">المبلغ (ج.م)</th>
+                  <th scope="col" class="py-2.5 px-3 text-left">إجراء (تعديل / حذف)</th>
+                </tr>
+              </thead>
+              <tbody id="txTableBody" class="divide-y divide-slate-800/60 text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- القسم الثاني: حاسبة الفوائد والقروض بالأشهر -->
+    <!-- ========================================== -->
+    <section id="viewInterest" role="tabpanel" aria-labelledby="tabBtnInterest" tabindex="-1" class="hidden space-y-6">
+      <!-- التبديل بين الفائدة المركبة واستهلاك القروض + زر سحب الفائض الشهري -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-base font-bold text-white">حاسبة الفوائد واستهلاك القروض بالجنيه المصري (بالأشهر)</h2>
+          <p class="text-xs text-slate-400">احسب نمو المدخرات والشهادات شهراً بشهر مع احتساب التضخم، أو خطط لسداد القروض والبطاقات الائتمانية بالأشهر.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="pullSurplusToCalcBtn" type="button" class="min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition">
+            ⚡ استخدام فائض الميزانية الشهري هنا
+          </button>
+          <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
+            <button id="subTabCompoundBtn" type="button" aria-pressed="false" class="min-h-[38px] px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 transition">
+              نمو المدخرات والفائدة المركبة
+            </button>
+            <button id="subTabLoanBtn" type="button" aria-pressed="false" class="min-h-[38px] px-4 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+              فوائد القروض والبطاقات الائتمانية
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- اللوحة الفرعية أ: حاسبة الفائدة المركبة والادخار بالأشهر -->
+      <div id="panelCompound" class="space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- مدخلات الفائدة المركبة -->
+          <div class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <h3 class="text-sm font-bold text-white">معطيات الادخار والفائدة المركبة (بالأشهر — ج.م)</h3>
+
+            <!-- المبلغ الأساسي -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="compPrincipal" class="text-slate-300 font-medium">المبلغ المبدئي للادخار (ج.م)</label>
+                <input id="compPrincipal" type="number" min="0" max="10000000000" step="any" value="50000" class="w-32 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-left font-mono text-emerald-400 tabular-nums" dir="ltr" />
+              </div>
+              <input id="compPrincipalSlider" aria-label="شريط تمرير المبلغ الأساسي" type="range" min="0" max="1000000" step="5000" value="50000" class="w-full" />
+            </div>
+
+            <!-- الإيداع الشهري -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="compMonthly" class="text-slate-300 font-medium">الإضافة الشهرية المنتظمة (ج.م)</label>
+                <input id="compMonthly" type="number" min="0" max="10000000000" step="any" value="4000" class="w-32 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-left font-mono text-emerald-400 tabular-nums" dir="ltr" />
+              </div>
+              <input id="compMonthlySlider" aria-label="شريط تمرير الإضافة الشهرية" type="range" min="0" max="50000" step="500" value="4000" class="w-full" />
+            </div>
+
+            <!-- معدل العائد السنوي -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="compRate" class="text-slate-300 font-medium">معدل العائد السنوي الاسمي (%)</label>
+                <input id="compRate" type="number" min="0" max="100" step="0.25" value="22.0" class="w-24 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-left font-mono text-emerald-400 tabular-nums" dir="ltr" />
+              </div>
+              <input id="compRateSlider" aria-label="شريط تمرير العائد السنوي" type="range" min="0" max="35" step="0.5" value="22.0" class="w-full" />
+            </div>
+
+            <!-- دورية صرف/إضافة العائد -->
+            <div>
+              <label for="compFreq" class="block text-xs text-slate-300 font-medium mb-1">دورية إضافة الفائدة</label>
+              <select id="compFreq" class="min-h-[40px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="365">يومياً (365 مرة سنوياً)</option>
+                <option value="12" selected>شهرياً (12 مرة سنوياً)</option>
+                <option value="4">ربع سنوي (4 مرات سنوياً)</option>
+                <option value="1">سنوياً (مرة واحدة سنوياً)</option>
+              </select>
+            </div>
+
+            <!-- المدة بالأشهر + أزرار اختيار سريع -->
+            <div class="space-y-2">
+              <div class="flex justify-between items-center text-xs">
+                <div>
+                  <label for="compMonths" class="text-emerald-300 font-bold">مدة الاستثمار / الادخار (بالأشهر)</label>
+                  <span id="compDurationSub" class="text-[11px] text-slate-400 mr-1">(24 شهر = 2.0 سنة)</span>
+                </div>
+                <input id="compMonths" type="number" min="1" max="360" step="1" value="24" class="w-24 bg-slate-950 border border-emerald-600/50 rounded-lg px-2 py-1 text-left font-mono text-emerald-400 font-bold tabular-nums" dir="ltr" />
+              </div>
+              <input id="compMonthsSlider" aria-label="شريط تمرير المدة بالأشهر" type="range" min="1" max="120" step="1" value="24" class="w-full" />
+              <div class="flex flex-wrap items-center gap-1.5 pt-1" role="group" aria-label="مدد شهرية سريعة">
+                <button type="button" data-month-preset="6" class="month-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 transition">6 أشهر</button>
+                <button type="button" data-month-preset="12" class="month-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 transition">12 شهر</button>
+                <button type="button" data-month-preset="18" class="month-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 transition">18 شهر</button>
+                <button type="button" data-month-preset="24" class="month-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition">24 شهر</button>
+                <button type="button" data-month-preset="36" class="month-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 transition">36 شهر</button>
+                <button type="button" data-month-preset="60" class="month-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 transition">60 شهر</button>
+              </div>
+            </div>
+
+            <!-- معدل التضخم المتوقع -->
+            <div class="pt-2 border-t border-slate-800/80">
+              <div class="flex justify-between text-xs mb-1">
+                <label for="compInflation" class="text-slate-400 font-medium">معدل التضخم السنوي المتوقع (%)</label>
+                <input id="compInflation" type="number" min="0" max="100" step="0.5" value="12.0" class="w-24 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-left font-mono text-sky-400 tabular-nums" dir="ltr" />
+              </div>
+              <p class="text-[11px] text-slate-400">يُستخدم لحساب القوة الشرائية الفعلية لمدخراتك بعد انتهاء عدد الأشهر المحدد.</p>
+            </div>
+          </div>
+
+          <!-- مخرجات الفائدة المركبة والرسم البياني الشهري -->
+          <div class="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+                <span class="text-[11px] text-slate-400 block">الرصيد النهائي المتوقع</span>
+                <span id="compFinalBalance" class="text-sm sm:text-base font-bold font-mono text-emerald-400 tabular-nums" dir="ltr">0 ج.م</span>
+              </div>
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+                <span class="text-[11px] text-slate-400 block">إجمالي أصل المبلغ المودع</span>
+                <span id="compTotalPrincipal" class="text-sm sm:text-base font-bold font-mono text-white tabular-nums" dir="ltr">0 ج.م</span>
+              </div>
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+                <span class="text-[11px] text-slate-400 block">إجمالي الأرباح والفوائد</span>
+                <span id="compTotalInterest" class="text-sm sm:text-base font-bold font-mono text-teal-300 tabular-nums" dir="ltr">0 ج.م</span>
+              </div>
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+                <span class="text-[11px] text-slate-400 block">العائد السنوي الفعلي (EAR)</span>
+                <span id="compEar" class="text-sm sm:text-base font-bold font-mono text-sky-400 tabular-nums" dir="ltr">0.00%</span>
+              </div>
+            </div>
+
+            <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="text-slate-300">القوة الشرائية الحقيقية بعد خصم التضخم (بقيمة الجنيه اليوم):</span>
+              <strong id="compRealValue" class="font-mono text-sky-300 tabular-nums" dir="ltr">0 ج.م</strong>
+            </div>
+
+            <div>
+              <h4 class="text-xs font-semibold text-slate-400 mb-2">تطور أصل المدخرات مقابل الأرباح التراكمية شهراً بشهر (ج.م)</h4>
+              <div class="relative h-72">
+                <canvas id="compoundChart" role="img" aria-label="رسم بياني لنمو المدخرات شهراً بشهر. الأرقام نفسها في الجدول أدناه."></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- جدول النمو الشهري (شهر بشهر) -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
+          <h3 class="text-sm font-bold text-white mb-3">جدول تفصيل النمو الشهري للمدخرات (شهر بشهر — ج.م)</h3>
+          <div tabindex="0" role="region" aria-label="جدول نمو المدخرات شهراً بشهر" class="overflow-x-auto max-h-80">
+            <table class="w-full text-right border-collapse">
+              <th scope="col"ead class="sticky top-0 bg-slate-900">
+                <tr class="border-b border-slate-800 text-[11px] font-semibold text-slate-400">
+                  <th scope="col" class="py-2 px-3">الشهر</th>
+                  <th scope="col" class="py-2 px-3 text-left">رصيد بداية الشهر</th>
+                  <th scope="col" class="py-2 px-3 text-left">الإيداع الشهري</th>
+                  <th scope="col" class="py-2 px-3 text-left">ربح الشهر</th>
+                  <th scope="col" class="py-2 px-3 text-left">الأرباح التراكمية</th>
+                  <th scope="col" class="py-2 px-3 text-left">رصيد نهاية الشهر (ج.م)</th>
+                </tr>
+              </thead>
+              <tbody id="compoundTableBody" class="divide-y divide-slate-800/60 text-xs font-mono tabular-nums"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- اللوحة الفرعية ب: حاسبة القروض والبطاقات الائتمانية -->
+      <div id="panelLoan" class="hidden space-y-6">
+        <!-- تنبيه القسط الأقل من الفائدة الشهرية -->
+        <div id="loanNegAmortBanner" class="hidden bg-rose-950/70 border border-rose-700 rounded-2xl p-4 text-xs text-rose-200">
+          <strong class="font-bold text-rose-100">تنبيه — القسط الشهري أقل من الفائدة المستحقة:</strong>
+          دفعتك الشهرية الحالية لا تغطي الفائدة الشهرية البالغة (<span id="loanMinInterestReq" class="font-mono font-bold" dir="ltr">0 ج.م</span>/شهرياً). يرجى زيادة القسط الأساسي أو الدفعة الإضافية لتقليل أصل الدين.
+        </div>
+
+        <p id="loanCapNote" role="status" class="hidden bg-amber-500/10 border border-amber-500/40 rounded-2xl p-4 text-xs text-amber-200">
+          بهذا القسط يستمر السداد أكثر من 50 سنة، لذلك تعرض الأرقام أول 50 سنة فقط. زِد القسط أو الدفعة الإضافية لرؤية موعد السداد الكامل.
+        </p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- مدخلات القرض -->
+          <div class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <h3 class="text-sm font-bold text-white">بيانات القرض أو البطاقة الائتمانية (ج.م)</h3>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="loanBalance" class="text-slate-300 font-medium">رصيد المديونية الحالي (ج.م)</label>
+                <input id="loanBalance" type="number" min="1" max="10000000000" step="any" value="65000" class="w-32 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-left font-mono text-amber-400 tabular-nums" dir="ltr" />
+              </div>
+              <input id="loanBalanceSlider" aria-label="شريط تمرير أصل القرض" type="range" min="1000" max="500000" step="2500" value="65000" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="loanApr" class="text-slate-300 font-medium">معدل الفائدة السنوي (APR %)</label>
+                <input id="loanApr" type="number" min="0" max="100" step="0.1" value="26.5" class="w-24 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-left font-mono text-amber-400 tabular-nums" dir="ltr" />
+              </div>
+              <input id="loanAprSlider" aria-label="شريط تمرير فائدة القرض" type="range" min="0" max="45" step="0.5" value="26.5" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="loanPayment" class="text-slate-300 font-medium">القسط الشهري الأساسي (ج.م)</label>
+                <input id="loanPayment" type="number" min="1" max="10000000000" step="any" value="2200" class="w-32 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-left font-mono text-white tabular-nums" dir="ltr" />
+              </div>
+              <input id="loanPaymentSlider" aria-label="شريط تمرير القسط الشهري" type="range" min="250" max="25000" step="250" value="2200" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="loanExtra" class="text-emerald-300 font-medium">دفعة شهرية إضافية لتعجيل السداد (ج.م)</label>
+                <input id="loanExtra" type="number" min="0" max="10000000000" step="any" value="1000" class="w-32 bg-slate-950 border border-emerald-700/60 rounded-lg px-2 py-1 text-left font-mono text-emerald-400 tabular-nums" dir="ltr" />
+              </div>
+              <input id="loanExtraSlider" aria-label="شريط تمرير السداد الإضافي للقرض" type="range" min="0" max="15000" step="250" value="1000" class="w-full" />
+            </div>
+          </div>
+
+          <!-- مخرجات القرض والرسم البياني -->
+          <div class="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+                <span class="text-[11px] text-slate-400 block">مدة السداد بالأشهر</span>
+                <span id="loanPayoffTime" class="text-sm sm:text-base font-bold font-mono text-white tabular-nums">0 شهر</span>
+              </div>
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+                <span class="text-[11px] text-slate-400 block">الأشهر الموفرة</span>
+                <span id="loanTimeSaved" class="text-sm sm:text-base font-bold font-mono text-emerald-400 tabular-nums">0 شهر</span>
+              </div>
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+                <span class="text-[11px] text-slate-400 block">إجمالي الفوائد المدفوعة</span>
+                <span id="loanTotalInterest" class="text-sm sm:text-base font-bold font-mono text-amber-400 tabular-nums" dir="ltr">0 ج.م</span>
+              </div>
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+                <span class="text-[11px] text-slate-400 block">الفوائد التي تم توفيرها</span>
+                <span id="loanInterestSaved" class="text-sm sm:text-base font-bold font-mono text-emerald-400 tabular-nums" dir="ltr">0 ج.م</span>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="text-xs font-semibold text-slate-400 mb-2">منحنى تناقص المديونية بالأشهر: السداد الأساسي مقابل السداد المعجل (ج.م)</h4>
+              <div class="relative h-72">
+                <canvas id="loanAmortChart" role="img" aria-label="رسم بياني لتناقص رصيد القرض شهرياً مع الدفعة الإضافية وبدونها. الأرقام في جدول السداد."></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- جدول استهلاك القرض الشهري -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">جدول الأقساط الشهري التفصيلي (شاملاً الدفعة الإضافية)</h3>
+            <button id="toggleLoanTableBtn" type="button" aria-expanded="true" aria-controls="loanTableContainer" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300">
+              إظهار / إخفاء الجدول الكامل
+            </button>
+          </div>
+          <div id="loanTableContainer" tabindex="0" role="region" aria-label="جدول سداد القرض" class="overflow-x-auto max-h-80">
+            <table class="w-full text-right border-collapse">
+              <th scope="col"ead class="sticky top-0 bg-slate-900">
+                <tr class="border-b border-slate-800 text-[11px] font-semibold text-slate-400">
+                  <th scope="col" class="py-2 px-3">الشهر</th>
+                  <th scope="col" class="py-2 px-3 text-left">رصيد البداية</th>
+                  <th scope="col" class="py-2 px-3 text-left">إجمالي الدفعة</th>
+                  <th scope="col" class="py-2 px-3 text-left">حصة الفائدة</th>
+                  <th scope="col" class="py-2 px-3 text-left">حصة أصل الدين</th>
+                  <th scope="col" class="py-2 px-3 text-left">رصيد النهاية (ج.م)</th>
+                </tr>
+              </thead>
+              <tbody id="loanAmortTableBody" class="divide-y divide-slate-800/60 text-xs font-mono tabular-nums"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- القسم الثالث: خطة سداد الديون المتعددة     -->
+    <!-- ========================================== -->
+    <section id="viewDebt" role="tabpanel" aria-labelledby="tabBtnDebt" tabindex="-1" class="hidden space-y-6">
+      <!-- مقارنة استراتيجية الانهيار الجليدي مقابل كرة الثلج -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-white">مخطط سداد الديون بالأشهر: طريقة الانهيار (Avalanche) مقابل كرة الثلج (Snowball)</h2>
+            <p class="text-xs text-slate-400">عند إغلاق أي حساب، يتم توجيه قسطه الشهري تلقائياً لتسريع سداد الحساب التالي دون زيادة ميزانيتك.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <button id="pullSurplusToDebtBtn" type="button" class="min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition">
+              ⚡ استخدام فائض الميزانية هنا
+            </button>
+            <div class="flex items-center gap-2 bg-slate-950 border border-emerald-500/40 rounded-xl px-3 py-2 min-h-[40px]">
+              <label for="debtExtraBudget" class="text-xs font-medium text-emerald-300">ميزانية السداد الإضافية شهرياً (ج.م):</label>
+              <input id="debtExtraBudget" type="number" min="0" max="10000000000" step="250" value="2000" class="w-28 bg-transparent text-sm font-mono font-bold text-emerald-400 text-left focus:outline-none tabular-nums" dir="ltr" />
+            </div>
+            <input id="debtExtraSlider" aria-label="شريط تمرير ميزانية السداد الإضافية للديون" type="range" min="0" max="20000" step="250" value="2000" class="w-36" />
+          </div>
+        </div>
+
+        <!-- بطاقتا المقارنة جنباً إلى جنب -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- بطاقة الانهيار الجليدي (الأعلى فائدة أولاً) -->
+          <div class="bg-slate-950/90 border border-emerald-500/40 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-xs font-bold text-emerald-400">طريقة الانهيار (الأعلى فائدة أولاً)</span>
+                <p class="text-[11px] text-slate-400">توفر أكبر قدر ممكن من إجمالي الفوائد البنكية حسابياً</p>
+              </div>
+              <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">أعلى توفير مالي</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-1">
+              <div>
+                <span class="text-[11px] text-slate-400 block">إجمالي الفوائد</span>
+                <span id="avalancheInterest" class="text-sm sm:text-base font-bold font-mono text-white tabular-nums" dir="ltr">0 ج.م</span>
+              </div>
+              <div>
+                <span class="text-[11px] text-slate-400 block">المدة بالأشهر</span>
+                <span id="avalancheMonths" class="text-sm sm:text-base font-bold font-mono text-emerald-400 tabular-nums">0 شهر</span>
+              </div>
+              <div>
+                <span class="text-[11px] text-slate-400 block">الفوائد الموفرة</span>
+                <span id="avalancheSaved" class="text-sm sm:text-base font-bold font-mono text-teal-300 tabular-nums" dir="ltr">0 ج.م</span>
+              </div>
+            </div>
+            <div id="avalancheOrderText" class="text-xs text-slate-300 bg-slate-900/90 rounded-xl p-2.5 border border-slate-800 truncate">
+              الترتيب: —
+            </div>
+          </div>
+
+          <!-- بطاقة كرة الثلج (الأصغر رصيداً أولاً) -->
+          <div class="bg-slate-950/90 border border-sky-500/40 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-xs font-bold text-sky-400">طريقة كرة الثلج (الأقل رصيداً أولاً)</span>
+                <p class="text-[11px] text-slate-400">تحقق أسرع إغلاق لأول حساب مما يمنحك دافعاً نفسياً قوياً</p>
+              </div>
+              <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">أسرع إنجاز مبدئي</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-1">
+              <div>
+                <span class="text-[11px] text-slate-400 block">إجمالي الفوائد</span>
+                <span id="snowballInterest" class="text-sm sm:text-base font-bold font-mono text-white tabular-nums" dir="ltr">0 ج.م</span>
+              </div>
+              <div>
+                <span class="text-[11px] text-slate-400 block">المدة بالأشهر</span>
+                <span id="snowballMonths" class="text-sm sm:text-base font-bold font-mono text-sky-400 tabular-nums">0 شهر</span>
+              </div>
+              <div>
+                <span class="text-[11px] text-slate-400 block">إغلاق أول دين خلال</span>
+                <span id="snowballFirstWin" class="text-sm sm:text-base font-bold font-mono text-amber-300 tabular-nums">0 شهر</span>
+              </div>
+            </div>
+            <div id="snowballOrderText" class="text-xs text-slate-300 bg-slate-900/90 rounded-xl p-2.5 border border-slate-800 truncate">
+              الترتيب: —
+            </div>
+          </div>
+        </div>
+
+        <!-- شريط الخلاصة والمقارنة -->
+        <div id="strategyDeltaBanner" class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
+          <span>جارٍ مقارنة الاستراتيجيتين على حسابات ديونك الحالية...</span>
+        </div>
+      </div>
+
+      <!-- الشبكة السفلية: قائمة الديون وإضافة حساب | الرسم البياني لمسار السداد -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-white">حسابات الديون والأقساط النشطة (ج.م)</h3>
+              <p class="text-xs text-slate-400">اختر طريقة الإضافة: بالمديونية المتبقية والقسط الشهري فقط، أو بنسبة الفائدة السنوية.</p>
+            </div>
+            <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
+              <button id="debtModeSimpleBtn" type="button" aria-pressed="false" class="min-h-[34px] px-3 py-1 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition">
+                مديونية متبقية + قسط شهري
+              </button>
+              <button id="debtModeAprBtn" type="button" aria-pressed="false" class="min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">
+                دين بفائدة سنوية (APR %)
+              </button>
+            </div>
+          </div>
+
+          <!-- الطريقة الجديدة: إضافة الدين بالمديونية المتبقية والقسط الشهري فقط -->
+          <form id="addSimpleDebtForm" class="bg-slate-950/75 border border-emerald-500/35 rounded-xl p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-emerald-300">إضافة سريعة (المديونية المتبقية + القسط الشهري فقط)</span>
+              <span id="simpleDebtPreview" class="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">المدة المتبقية: — شهر</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+              <div class="sm:col-span-4">
+                <label for="simpleDebtName" class="block text-[11px] text-slate-400 mb-1">اسم القسط / الجهة (اختياري)</label>
+                <input id="simpleDebtName" type="text" placeholder="مثلاً: قسط فاليو، قسط أجهزة، جمعية" class="min-h-[40px] w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div class="sm:col-span-3">
+                <label for="simpleDebtRemaining" class="block text-[11px] text-slate-300 font-semibold mb-1">المديونية المتبقية (ج.م)</label>
+                <input id="simpleDebtRemaining" type="number" min="0.01" max="10000000000" step="0.01" placeholder="12000" required class="min-h-[40px] w-full bg-slate-900 border border-emerald-600/50 rounded-xl px-3 py-2 text-xs font-mono text-white text-left focus:outline-none focus:ring-2 focus:ring-emerald-500" dir="ltr" />
+              </div>
+              <div class="sm:col-span-3">
+                <label for="simpleDebtInstallment" class="block text-[11px] text-slate-300 font-semibold mb-1">القسط الشهري (ج.م)</label>
+                <input id="simpleDebtInstallment" type="number" min="1" max="10000000000" step="0.01" placeholder="1000" required class="min-h-[40px] w-full bg-slate-900 border border-emerald-600/50 rounded-xl px-3 py-2 text-xs font-mono text-white text-left focus:outline-none focus:ring-2 focus:ring-emerald-500" dir="ltr" />
+              </div>
+              <div class="sm:col-span-2">
+                <button id="addSimpleDebtBtn" type="submit" class="min-h-[40px] w-full px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition shadow">
+                  + إضافة القسط
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <!-- الطريقة التفصيلية: إضافة دين بنسبة فائدة سنوية (APR %) -->
+          <form id="addDebtForm" class="hidden grid grid-cols-1 sm:grid-cols-9 gap-2.5 bg-slate-950/60 border border-slate-800 rounded-xl p-3.5">
+            <div class="sm:col-span-3">
+              <label for="debtName" class="block text-[11px] text-slate-400 mb-1">اسم الحساب / الجهة</label>
+              <input id="debtName" type="text" placeholder="مثلاً: بطاقة ائتمان CIB" required class="min-h-[40px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="debtBalance" class="block text-[11px] text-slate-400 mb-1">الرصيد (ج.م)</label>
+              <input id="debtBalance" type="number" min="0.01" max="10000000000" step="0.01" placeholder="25000" required class="min-h-[40px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" dir="ltr" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="debtApr" class="block text-[11px] text-slate-400 mb-1">الفائدة السنوية (%)</label>
+              <input id="debtApr" type="number" min="0" max="100" step="0.1" placeholder="26.5" class="min-h-[40px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" dir="ltr" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="debtMinPay" class="block text-[11px] text-slate-400 mb-1">الحد الأدنى (ج.م)</label>
+              <div class="flex gap-1.5">
+                <input id="debtMinPay" type="number" min="1" max="10000000000" step="0.01" placeholder="950" required class="min-h-[40px] w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs font-mono text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" dir="ltr" />
+                <button type="submit" class="min-h-[40px] px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition shrink-0">
+                  + إضافة
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-right border-collapse">
+              <th scope="col"ead>
+                <tr class="border-b border-slate-800 text-[11px] font-semibold text-slate-400">
+                  <th scope="col" class="py-2 px-2.5">الحساب</th>
+                  <th scope="col" class="py-2 px-2.5 text-left">الرصيد (ج.م)</th>
+                  <th scope="col" class="py-2 px-2.5 text-left">الفائدة %</th>
+                  <th scope="col" class="py-2 px-2.5 text-left">القسط الأدنى</th>
+                  <th scope="col" class="py-2 px-2.5 text-center">ترتيب الانهيار</th>
+                  <th scope="col" class="py-2 px-2.5 text-center">ترتيب الكرة الثلجية</th>
+                  <th scope="col" class="py-2 px-2.5 text-left">إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="debtAccountsTableBody" class="divide-y divide-slate-800/60 text-xs font-mono tabular-nums"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-white mb-1">المسار الزمني لتناقص إجمالي الديون بالأشهر (ج.م)</h3>
+            <p class="text-xs text-slate-400 mb-3">مقارنة دفع الحد الأدنى فقط مقابل كرة الثلج وطريقة الانهيار</p>
+          </div>
+          <div class="relative h-72">
+            <canvas id="debtStrategyChart" role="img" aria-label="رسم بياني لتناقص إجمالي الديون بطريقة الحد الأدنى وكرة الثلج والانهيار."></canvas>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-3 leading-relaxed">
+            نصيحة: عند انتهاء أي قسط، أضف قيمته فوراً إلى مخصص سداد الدين التالي لتقليص أشهر السداد دون أي عبء إضافي على راتبك الشهري.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-800/80 mt-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 text-[11px] text-slate-400 leading-relaxed space-y-1">
+      <p>بياناتك محفوظة في هذا المتصفح على هذا الجهاز فقط، ولا تُرسل إلى أي خادم. مسح بيانات المتصفح يحذفها، لذا احتفظ بنسخة احتياطية.</p>
+      <p>الحسابات والتوصيات تقديرية لأغراض التخطيط وليست نصيحة مالية. راجع الشروط الفعلية مع البنك أو جهة التمويل.</p>
+      <p>نبض المالية — الإصدار <span id="appVersionLabel" class="font-mono num-ltr"></span></p>
+    </div>
+  </footer>
+
+  <!-- @CHARTJS -->
+  <!-- @APP -->
+</body>
+</html>

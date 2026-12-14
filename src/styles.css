@@ -1,0 +1,591 @@
+:root {
+  --bg-canvas: #060b14;
+  --bg-surface: rgba(15, 23, 42, 0.92);
+  --bg-card: rgba(2, 6, 23, 0.78);
+  --border-color: rgba(30, 41, 59, 0.9);
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+}
+html.light {
+  --bg-canvas: #f1f5f9;
+  --bg-surface: rgba(255, 255, 255, 0.96);
+  --bg-card: #f8fafc;
+  --border-color: #cbd5e1;
+  --text-main: #0f172a;
+  --text-muted: #475569;
+}
+html, body {
+  width: 100% !important;
+  max-width: 100vw !important;
+  overflow-x: hidden !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  position: relative;
+}
+*, ::before, ::after {
+  box-sizing: border-box;
+}
+header, main, section, nav, div, form, fieldset {
+  max-width: 100%;
+}
+.grid > *, .flex > * {
+  min-width: 0;
+}
+select, input, textarea, button {
+  max-width: 100%;
+}
+pre, code {
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+canvas {
+  max-width: 100% !important;
+}
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-main);
+  background-image: radial-gradient(circle at 85% 0%, rgba(16, 185, 129, 0.09), transparent 38%),
+                    radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.07), transparent 35%);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+html.light .bg-slate-900\/90,
+html.light .bg-slate-900\/95,
+html.light .bg-slate-900\/80,
+html.light .bg-slate-900\/75,
+html.light .bg-slate-900 {
+  background-color: var(--bg-surface) !important;
+  border-color: var(--border-color) !important;
+  color: var(--text-main) !important;
+}
+html.light .bg-slate-950\/90,
+html.light .bg-slate-950\/80,
+html.light .bg-slate-950\/75,
+html.light .bg-slate-950\/70,
+html.light .bg-slate-950\/60,
+html.light .bg-slate-950 {
+  background-color: var(--bg-card) !important;
+  border-color: var(--border-color) !important;
+  color: var(--text-main) !important;
+}
+html.light .text-white,
+html.light .text-slate-100,
+html.light .text-slate-200 {
+  color: #0f172a !important;
+}
+html.light .text-slate-300,
+html.light .text-slate-400 {
+  color: #475569 !important;
+}
+html.light .border-slate-800,
+html.light .border-slate-800\/90,
+html.light .border-slate-800\/80 {
+  border-color: #cbd5e1 !important;
+}
+html.light .bg-slate-800 {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+.tabular-nums { font-variant-numeric: tabular-nums; }
+input[type="range"] { accent-color: #10b981; cursor: pointer; }
+button, select { cursor: pointer; }
+*:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+
+/* ==========================================================================
+   Base surfaces and controls
+   ========================================================================== */
+:root {
+  --bg-canvas: #0B0C10;
+  --bg-surface: #14161D;
+  --bg-card: #1C1F2A;
+  --bg-elevated: #242836;
+  --apple-glass-bg: rgba(22, 25, 34, 0.72);
+  --apple-glass-border: rgba(255, 255, 255, 0.11);
+  --apple-glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
+  --apple-hairline: rgba(255, 255, 255, 0.08);
+  --apple-segmented-well: rgba(118, 118, 128, 0.24);
+  --text-main: #F5F5F7;
+  --text-muted: #A1A6B4;
+  --apple-green: #30D158;
+  --apple-blue: #0A84FF;
+  --apple-indigo: #5E5CE6;
+  --apple-purple: #BF5AF2;
+  --apple-amber: #FF9F0A;
+  --apple-red: #FF453A;
+  --apple-card-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
+}
+
+html.light {
+  --bg-canvas: #F2F2F7;
+  --bg-surface: #FFFFFF;
+  --bg-card: #F9F9FB;
+  --bg-elevated: #EFEFF4;
+  --apple-glass-bg: rgba(249, 249, 251, 0.78);
+  --apple-glass-border: rgba(60, 60, 67, 0.14);
+  --apple-glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
+  --apple-hairline: rgba(60, 60, 67, 0.12);
+  --apple-segmented-well: rgba(118, 118, 128, 0.12);
+  --text-main: #1D1D1F;
+  --text-muted: #515154;
+  --apple-green: #248A3D;
+  --apple-blue: #007AFF;
+  --apple-indigo: #5856D6;
+  --apple-purple: #AF52DE;
+  --apple-amber: #C93400;
+  --apple-red: #D70015;
+  --apple-card-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+body {
+  background-color: var(--bg-canvas) !important;
+  color: var(--text-main) !important;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 80% -10%, rgba(48, 209, 88, 0.10), transparent 55%),
+    radial-gradient(ellipse 70% 45% at 15% 0%, rgba(10, 132, 255, 0.08), transparent 50%),
+    radial-gradient(ellipse 60% 40% at 50% 100%, rgba(94, 92, 230, 0.06), transparent 55%) !important;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Liquid Glass Floating Functional Layer */
+header {
+  background: var(--apple-glass-bg) !important;
+  backdrop-filter: saturate(190%) blur(24px) !important;
+  -webkit-backdrop-filter: saturate(190%) blur(24px) !important;
+  border-bottom: 1px solid var(--apple-glass-border) !important;
+  box-shadow: var(--apple-glass-highlight), 0 4px 24px -6px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* Apple Grouped Surfaces & Continuous Squircle Geometry */
+main > section,
+.bg-slate-900\/90,
+.bg-slate-900\/95,
+.bg-slate-900\/80,
+.bg-slate-900 {
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--apple-hairline) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--apple-card-shadow) !important;
+}
+
+/* Inset Grouped Cells & Secondary Cards */
+.bg-slate-950\/90,
+.bg-slate-950\/80,
+.bg-slate-950\/75,
+.bg-slate-950\/70,
+.bg-slate-950\/60,
+.bg-slate-950 {
+  background-color: var(--bg-card) !important;
+  border-color: var(--apple-hairline) !important;
+  border-radius: 14px !important;
+}
+
+/* Apple Segmented Control Well */
+nav[aria-label="أقسام التطبيق"] {
+  background: var(--apple-segmented-well) !important;
+  backdrop-filter: saturate(180%) blur(20px) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
+  border: 1px solid var(--apple-glass-border) !important;
+  border-radius: 16px !important;
+  padding: 5px !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18) !important;
+}
+
+nav[aria-label="أقسام التطبيق"] > button {
+  border-radius: 12px !important;
+  min-height: 44px !important;
+  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  letter-spacing: -0.01em;
+}
+
+/* Active Segmented Tab Pill */
+nav[aria-label="أقسام التطبيق"] > button.bg-emerald-500 {
+  background: linear-gradient(180deg, #34D399 0%, #10B981 100%) !important;
+  color: #06130E !important;
+  box-shadow: 0 3px 10px rgba(16, 185, 129, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+/* Apple HIG 44pt Touch Target Floor & Tactile Inputs */
+input[type="text"],
+input[type="number"],
+input[type="email"],
+input[type="password"],
+input[type="date"],
+input[type="search"],
+select {
+  border-radius: 12px !important;
+  border: 1px solid var(--apple-glass-border) !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease !important;
+}
+
+input:focus,
+select:focus {
+  border-color: var(--apple-blue) !important;
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.22) !important;
+  outline: none !important;
+}
+
+/* Tactile Button Press Feedback */
+button {
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease !important;
+}
+button:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+/* Apple Card Multi-Color Spending Spectrum Bar (Signature Element) */
+.apple-wallet-spectrum-bar {
+  height: 14px !important;
+  border-radius: 9999px !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  padding: 2px;
+  background: var(--apple-segmented-well) !important;
+}
+.apple-wallet-spectrum-bar > div {
+  border-radius: 9999px;
+  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+
+/* High-Contrast Secondary Text Floor */
+.text-slate-400 {
+  color: var(--text-muted) !important;
+}
+html.light .text-emerald-200,
+html.light .text-emerald-300,
+html.light .text-emerald-400 {
+  color: #166534 !important;
+}
+html.light .text-sky-300,
+html.light .text-sky-400 {
+  color: #0369a1 !important;
+}
+html.light .text-violet-200,
+html.light .text-violet-300,
+html.light .text-violet-400 {
+  color: #5b21b6 !important;
+}
+html.light .text-rose-300,
+html.light .text-rose-400 {
+  color: #be123c !important;
+}
+html.light .text-amber-200,
+html.light .text-amber-300,
+html.light .text-amber-400 {
+  color: #92400e !important;
+}
+html.light .text-teal-300,
+html.light .text-teal-400 {
+  color: #0f766e !important;
+}
+/* Accent colours given as hex values: darker on light backgrounds, lighter on dark ones. */
+html.light .text-\[\#0A84FF\] { color: #0058b0 !important; }
+html.light .text-\[\#FF453A\] { color: #b91c1c !important; }
+html.light .text-\[\#30D158\] { color: #166534 !important; }
+html.light .text-\[\#BF5AF2\] { color: #6b21a8 !important; }
+html:not(.light) .text-\[\#0A84FF\] { color: #5aaeff !important; }
+
+
+/* ==========================================================================
+   Hero card, tiles and navigation
+   ========================================================================== */
+.apple-pill-btn {
+  background: rgba(118, 118, 128, 0.20);
+  border: 1px solid var(--apple-glass-border);
+  color: var(--text-main);
+}
+.apple-pill-btn:hover {
+  background: rgba(118, 118, 128, 0.32);
+}
+
+/* Signature Element: Apple Card Titanium Hero Widget */
+.apple-titanium-card {
+  background:
+    radial-gradient(120% 120% at 100% 0%, rgba(10, 132, 255, 0.22) 0%, transparent 55%),
+    radial-gradient(100% 100% at 0% 100%, rgba(48, 209, 88, 0.16) 0%, transparent 55%),
+    linear-gradient(145deg, #242736 0%, #171923 55%, #12141C 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow:
+    0 18px 40px -12px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.22) !important;
+}
+html.light .apple-titanium-card {
+  background:
+    radial-gradient(120% 120% at 100% 0%, rgba(0, 122, 255, 0.12) 0%, transparent 55%),
+    radial-gradient(100% 100% at 0% 100%, rgba(175, 82, 222, 0.10) 0%, transparent 55%),
+    linear-gradient(145deg, #FFFFFF 0%, #F7F7FA 60%, #EFEFF6 100%) !important;
+  border: 1px solid rgba(60, 60, 67, 0.14) !important;
+  box-shadow:
+    0 14px 32px -10px rgba(0, 0, 0, 0.10),
+    inset 0 1px 0 0 #FFFFFF !important;
+}
+
+/* Metallic Apple Card EMV Chip */
+.apple-chip-emv {
+  width: 28px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #E5C158 0%, #D4AF37 50%, #AA820A 100%);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
+  display: inline-block;
+}
+
+/* Apple Wallet Bento Tiles */
+.apple-bento-tile {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--apple-glass-border) !important;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06), 0 4px 14px rgba(0, 0, 0, 0.18) !important;
+}
+html.light .apple-bento-tile {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(60, 60, 67, 0.10) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04) !important;
+}
+
+/* Apple Segmented Navigation Bar */
+.apple-segmented-nav {
+  background: var(--apple-segmented-well) !important;
+  border: 1px solid var(--apple-glass-border) !important;
+  backdrop-filter: saturate(180%) blur(20px) !important;
+}
+.apple-segmented-nav > button.bg-emerald-500 {
+  background: linear-gradient(180deg, #0A84FF 0%, #0066CC 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 12px rgba(10, 132, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+}
+
+
+/* ==========================================================================
+   OPTION 2: NILE PRIVATE BANKING THEME (البنك الخاص — العاج الدافئ وتيل النيل والذهب المصقول)
+   Palette:
+     - Warm Alabaster Ivory (#F7F3EB) / Pure Ivory Card (#FFFDF9) / Sandstone Cell (#F1EAE0)
+     - Deep Espresso Night Mode (#13100E) / Mahogany Card (#1D1814) / Roast Cell (#27201B)
+     - Botanical Nile Teal (#0D5C63 light / #148F9A dark)
+     - Brushed Pharaoh Gold (#B8860B & #C59B27 light / #D4AF37 dark)
+     - Deep Espresso Ink (#1C1613 - 15.8:1 contrast) & Warm Umber (#574B40 - 7.1:1 contrast)
+   ========================================================================== */
+:root {
+  --bg-canvas: #13100E !important;
+  --bg-surface: #1D1814 !important;
+  --bg-card: #26201B !important;
+  --bg-elevated: #322A23 !important;
+  --apple-glass-bg: rgba(29, 24, 20, 0.84) !important;
+  --apple-glass-border: rgba(212, 175, 55, 0.24) !important;
+  --apple-glass-highlight: inset 0 1px 0 0 rgba(255, 248, 231, 0.14) !important;
+  --apple-hairline: rgba(212, 175, 55, 0.18) !important;
+  --apple-segmented-well: rgba(45, 37, 30, 0.85) !important;
+  --text-main: #FAF6F0 !important;
+  --text-muted: #C6B9AA !important;
+  --nile-teal: #148F9A;
+  --nile-teal-strong: #0D5C63;
+  --nile-gold: #D4AF37;
+  --nile-gold-deep: #9A7418;
+  --nile-gold-tint: rgba(212, 175, 55, 0.15);
+  --nile-teal-tint: rgba(20, 143, 154, 0.18);
+  --apple-card-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(212, 175, 55, 0.12) !important;
+}
+
+html.light {
+  --bg-canvas: #F6F1E7 !important;
+  --bg-surface: #FFFDF9 !important;
+  --bg-card: #F2EBE0 !important;
+  --bg-elevated: #E7DEC8 !important;
+  --apple-glass-bg: rgba(253, 250, 244, 0.88) !important;
+  --apple-glass-border: rgba(154, 116, 24, 0.25) !important;
+  --apple-glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.95) !important;
+  --apple-hairline: rgba(138, 105, 36, 0.18) !important;
+  --apple-segmented-well: rgba(138, 105, 36, 0.11) !important;
+  --text-main: #1C1613 !important;
+  --text-muted: #574B40 !important;
+  --nile-teal: #0D5C63;
+  --nile-teal-strong: #094348;
+  --nile-gold: #9A7010;
+  --nile-gold-deep: #78550A;
+  --nile-gold-tint: rgba(197, 155, 39, 0.16);
+  --nile-teal-tint: rgba(13, 92, 99, 0.12);
+  --apple-card-shadow: 0 10px 28px -8px rgba(62, 45, 22, 0.10), 0 2px 6px rgba(62, 45, 22, 0.05), inset 0 1px 0 0 #FFFFFF !important;
+}
+
+body {
+  background-color: var(--bg-canvas) !important;
+  color: var(--text-main) !important;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 85% -5%, rgba(197, 155, 39, 0.14), transparent 55%),
+    radial-gradient(ellipse 70% 45% at 10% 5%, rgba(13, 92, 99, 0.11), transparent 50%),
+    radial-gradient(ellipse 65% 40% at 50% 100%, rgba(197, 155, 39, 0.08), transparent 60%) !important;
+}
+
+/* Editorial Private Banking Headings */
+h1, h2 {
+  letter-spacing: -0.01em;
+}
+
+/* Nile Crest Emblem in Header */
+.nile-crest-badge {
+  background: linear-gradient(135deg, #0D5C63 0%, #083B40 60%, #1C1613 100%) !important;
+  color: #F3D068 !important;
+  border: 1.5px solid #D4AF37 !important;
+  box-shadow: 0 4px 12px rgba(13, 92, 99, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+
+/* Signature Hero Card: Nile Private Banking Brushed Gold & Botanical Teal Metal Card */
+.apple-titanium-card {
+  background:
+    radial-gradient(110% 110% at 100% 0%, rgba(212, 175, 55, 0.28) 0%, transparent 55%),
+    radial-gradient(90% 90% at 0% 100%, rgba(20, 143, 154, 0.24) 0%, transparent 55%),
+    linear-gradient(140deg, #0D5C63 0%, #093F44 52%, #191410 100%) !important;
+  color: #FAF6F0 !important;
+  border: 1.5px solid rgba(212, 175, 55, 0.55) !important;
+  box-shadow:
+    0 18px 38px -10px rgba(13, 60, 65, 0.42),
+    inset 0 1px 0 0 rgba(255, 235, 168, 0.38) !important;
+}
+html.light .apple-titanium-card {
+  background:
+    radial-gradient(110% 110% at 100% 0%, rgba(212, 175, 55, 0.30) 0%, transparent 55%),
+    radial-gradient(90% 90% at 0% 100%, rgba(20, 143, 154, 0.22) 0%, transparent 55%),
+    linear-gradient(140deg, #0D5C63 0%, #083B40 54%, #1A1410 100%) !important;
+  color: #FAF6F0 !important;
+  border: 1.5px solid rgba(212, 175, 55, 0.65) !important;
+  box-shadow:
+    0 16px 34px -8px rgba(13, 60, 65, 0.32),
+    inset 0 1px 0 0 rgba(255, 235, 168, 0.42) !important;
+}
+/* Keep text inside the rich dark Teal/Gold Metal Card luminous ivory/gold even in Light Mode */
+html.light .apple-titanium-card .text-white,
+html.light .apple-titanium-card #kpiNetCashFlow {
+  color: #FAF6F0 !important;
+}
+html.light .apple-titanium-card .text-slate-400 {
+  color: #E2D5C1 !important;
+}
+html.light .apple-titanium-card .text-emerald-400,
+html.light .apple-titanium-card .text-emerald-300 {
+  color: #F3D068 !important;
+}
+html.light .apple-titanium-card .text-rose-400 {
+  color: #FDA4AF !important;
+}
+.apple-titanium-card #syncSurplusBtn {
+  background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%) !important;
+  color: #1C1613 !important;
+  border: 1px solid rgba(255, 250, 220, 0.5) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25) !important;
+}
+
+/* Warm Ivory & Sandstone Bento Tiles */
+.apple-bento-tile {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--apple-glass-border) !important;
+  box-shadow: var(--apple-card-shadow) !important;
+}
+html.light .apple-bento-tile {
+  background: linear-gradient(180deg, #FFFDF9 0%, #F6EFE2 100%) !important;
+  border: 1px solid rgba(154, 116, 24, 0.24) !important;
+}
+
+
+/* Segmented Navigation Bar: Active Tab in Botanical Nile Teal & Gold Trim */
+.apple-segmented-nav {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--apple-glass-border) !important;
+}
+.apple-segmented-nav > button.bg-emerald-500,
+button.bg-emerald-500,
+#txSubmitBtn,
+#addCategoryBtn,
+#addSimpleDebtBtn,
+#loginSubmitBtn,
+#adminCreateUserBtn,
+#adminExportFullDbBtn,
+#addQuickTplSubmitBtn {
+  background: linear-gradient(135deg, #0D5C63 0%, #094045 100%) !important;
+  color: #FAF6F0 !important;
+  border: 1px solid rgba(212, 175, 55, 0.45) !important;
+  box-shadow: 0 4px 12px rgba(13, 92, 99, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.20) !important;
+}
+.apple-segmented-nav > button.bg-emerald-500:hover,
+button.bg-emerald-500:hover,
+#txSubmitBtn:hover {
+  background: linear-gradient(135deg, #11717A 0%, #0D5C63 100%) !important;
+}
+
+/* Gold Accents on Secondary Interactive Pills */
+#quickSwitchSharedBtn,
+#createSharedAccountSubmitBtn,
+.open-shared-ws-btn {
+  background: linear-gradient(135deg, #C59B27 0%, #9A7418 100%) !important;
+  color: #1C1613 !important;
+  border: 1px solid rgba(255, 245, 200, 0.45) !important;
+}
+
+/* Light Mode Input, Select & Table Readability Overrides */
+html.light input,
+html.light select,
+html.light textarea {
+  background-color: #FFFDF9 !important;
+  color: #1C1613 !important;
+  border-color: rgba(138, 105, 36, 0.28) !important;
+}
+html.light input::placeholder {
+  color: #847567 !important;
+}
+html.light .bg-slate-800,
+html.light .bg-slate-800\/90,
+html.light .bg-slate-800\/70 {
+  background-color: #E7DEC8 !important;
+  color: #1C1613 !important;
+  border-color: rgba(138, 105, 36, 0.24) !important;
+}
+html.light .quick-tx-btn {
+  background-color: #FFFDF9 !important;
+  color: #0D5C63 !important;
+  border-color: rgba(13, 92, 99, 0.25) !important;
+}
+html.light .quick-tx-btn:hover {
+  background-color: #EFE6D5 !important;
+}
+html.light #currentUserBadge {
+  color: #0D5C63 !important;
+}
+html.light #headerWorkspaceSelect {
+  background: transparent !important;
+  color: #78550A !important;
+}
+html.light thead,
+html.light .bg-slate-950 {
+  background-color: #F2EBE0 !important;
+  color: #1C1613 !important;
+}
+html.light tbody tr:hover {
+  background-color: rgba(197, 155, 39, 0.08) !important;
+}
+
+/* Allocation Spectrum Bar in Nile Teal, Brushed Gold & Royal Emerald */
+#allocNeedsSegment {
+  background: linear-gradient(90deg, #0D5C63, #148F9A) !important;
+}
+#allocWantsSegment {
+  background: linear-gradient(90deg, #C59B27, #E5C158) !important;
+}
+#allocSavingsSegment {
+  background: linear-gradient(90deg, #15803D, #22C55E) !important;
+}
