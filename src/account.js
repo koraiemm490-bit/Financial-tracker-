@@ -74,7 +74,17 @@
         ['not_admin', 'not_admin'],
         ['not_allowed', 'not_allowed'],
         ['cannot_change_self', 'not_allowed'],
-        ['invalid_data', 'invalid']
+        ['invalid_data', 'invalid'],
+        ['not_member', 'not_member'],
+        ['not_owner', 'not_owner'],
+        ['owner_cannot_leave', 'owner_cannot_leave'],
+        ['budget_full', 'budget_full'],
+        ['already_member', 'already_member'],
+        ['already_invited', 'already_invited'],
+        ['invalid_email', 'invalid_email'],
+        ['invalid_name', 'invalid_name'],
+        ['limit_reached', 'limit_reached'],
+        ['email_not_confirmed', 'email_not_confirmed']
       ];
 
       function classify(error, status) {
@@ -562,6 +572,22 @@
           return rpc('save_workspace', { p_data: data, p_base_revision: baseRevision });
         },
         deleteAccount: function () { return rpc('delete_my_account'); },
+        // Shared budgets
+        listBudgets: function () { return rpc('list_my_budgets'); },
+        myInvites: function () { return rpc('my_invites'); },
+        createSharedBudget: function (name, data) { return rpc('create_shared_budget', { p_name: name, p_data: data }); },
+        invite: function (budgetId, email) { return rpc('invite_to_budget', { p_budget: budgetId, p_email: email }); },
+        cancelInvite: function (inviteId) { return rpc('cancel_invite', { p_invite: inviteId }); },
+        acceptInvite: function (inviteId) { return rpc('accept_invite', { p_invite: inviteId }); },
+        declineInvite: function (inviteId) { return rpc('decline_invite', { p_invite: inviteId }); },
+        leaveBudget: function (budgetId) { return rpc('leave_budget', { p_budget: budgetId }); },
+        removeMember: function (budgetId, userId) { return rpc('remove_member', { p_budget: budgetId, p_user: userId }); },
+        renameBudget: function (budgetId, name) { return rpc('rename_shared_budget', { p_budget: budgetId, p_name: name }); },
+        deleteSharedBudget: function (budgetId) { return rpc('delete_shared_budget', { p_budget: budgetId }); },
+        loadSharedBudget: function (budgetId) { return rpc('load_shared_budget', { p_budget: budgetId }); },
+        saveSharedBudget: function (budgetId, data, baseRevision) {
+          return rpc('save_shared_budget', { p_budget: budgetId, p_data: data, p_base_revision: baseRevision });
+        },
         renderAdmin: function () { return loadAdmin(false); }
       };
     })();

@@ -1,4 +1,4 @@
-# نبض المالية (PulseFin EGP) 6.0
+# نبض المالية (PulseFin EGP) 6.1
 
 A personal budgeting app in Arabic for Egyptian pounds. It covers:
 
@@ -11,13 +11,14 @@ It is one static HTML file plus a [Supabase](https://supabase.com) project for a
 
 - People sign up with an email and password. Each person's budget is saved in their account and is available on any device they sign in from.
 - A copy is kept in the browser, so the app opens fast and keeps working without a connection.
+- **Shared budgets** (👥 المشاركة): a person can create a shared budget and invite up to 5 others by email (6 people in all). Everyone in it sees and edits the same transactions, debts and settings. Each transaction records who paid, and the budget shows each member's share for the month. Each person's own budget stays private.
 - Admins get a **لوحة الإدارة** (admin panel) tab: a list of accounts (email, sign-up date, last use, email confirmed, status), with a button to switch an account off or back on. **The admin panel never shows anyone's budget or transactions**, and the database refuses to give them to an admin.
 
 Live site: https://koraiemm490-bit.github.io/Financial-tracker-/
 
 ## Set up Supabase (once)
 
-1. **Create the database objects.** In the Supabase dashboard, open **SQL Editor → New query**, paste all of [`supabase/schema.sql`](supabase/schema.sql), and press **Run**. It is safe to run again later.
+1. **Create the database objects.** In the Supabase dashboard, open **SQL Editor → New query**, paste all of [`supabase/schema.sql`](supabase/schema.sql), and press **Run**. It is safe to run again later, and it must be run again after an update that changes it (version 6.1 adds the shared-budget tables).
 2. **Tell Supabase where the app lives.** Open **Authentication → URL Configuration**:
    - Set **Site URL** to `https://koraiemm490-bit.github.io/Financial-tracker-/`.
    - Add the same address under **Redirect URLs**.
@@ -36,23 +37,26 @@ The project address and **publishable** key are in [`supabase/config.json`](supa
 
 ### Security model
 
-- The tables (`profiles`, `workspaces`) have row level security switched on and no policies. The API roles have no table privileges at all.
-- The app can only call six database functions. Each one identifies the caller from their sign-in token and works only on that person's own row:
-  - `my_account`
-  - `load_workspace`
-  - `save_workspace`
-  - `delete_my_account`
-  - `admin_list_users`
-  - `admin_set_disabled`
+- The tables (`profiles`, `workspaces`, `shared_budgets`, `shared_members`, `shared_invites`) have row level security switched on and no policies. The API roles have no table privileges at all.
+- The app can only call database functions. Each one identifies the caller from their sign-in token:
+  - Own account: `my_account`, `load_workspace`, `save_workspace`, `delete_my_account`.
+  - Admin: `admin_list_users`, `admin_set_disabled`.
+  - Shared budgets: `list_my_budgets`, `my_invites`, `create_shared_budget`, `invite_to_budget`, `cancel_invite`, `accept_invite`, `decline_invite`, `leave_budget`, `remove_member`, `rename_shared_budget`, `delete_shared_budget`, `load_shared_budget`, `save_shared_budget`.
+- Shared budgets:
+  - Only members can load or save a shared budget. Only its owner can invite, remove members, rename or delete it.
+  - An invitation can only be accepted by a signed-in account with the same, **confirmed** email address. If "Confirm email" is turned off in Supabase, anyone who signs up with an invited address can join, so keep email confirmation on when budgets are shared.
+  - At most 6 people per budget, counting invitations not yet answered. A person can own up to 10 shared budgets and belong to up to 20.
+  - Deleting an account deletes the shared budgets it owns and removes it from the others.
 - Admin functions check `is_admin` in the database, not in the page. An admin cannot switch off themselves or another admin.
 - A switched-off account can still sign in, but it cannot load or save data until an admin switches it back on. Nothing is deleted.
 - **What the admin panel does not cover:** whoever owns the Supabase project can still read every table in the Supabase dashboard. Protect that dashboard login with two-factor authentication.
-- `tests/sql.mjs` runs the schema in a real Postgres (PGlite) and checks these rules, 51 checks in all. Examples:
+- `tests/sql.mjs` runs the schema in a real Postgres (PGlite) and checks these rules, 107 checks in all. Examples:
   - Direct table access is refused.
   - One person cannot read another's data.
   - Disabled accounts are locked out.
   - Admins get account details only.
   - Conflicting saves are refused.
+  - Non-members cannot read a shared budget, and only the owner can manage it.
 
 ### Privacy
 
@@ -112,10 +116,11 @@ npm test        # builds, checks supabase/schema.sql in Postgres, then runs the 
 
 - **In the account:**
   - Each person's budget is one JSON document in `public.workspaces`, with a revision number.
-  - Every save names the revision it started from. If another device saved in between, the server refuses the save, and the app asks which copy to keep: the account's copy or this page's. The choice can be undone. Two devices therefore never silently overwrite each other.
+  - Every save names the revision it started from. If another device (or another member of a shared budget) saved in between, the server refuses the save. The app then merges the two versions: changes from both sides are kept, field by field, and when both changed the same item, this page's change wins. View settings such as the selected month stay as they are on each device. If the device copy is too old to merge (it has no record of the account's copy), the app asks which copy to keep instead, and the choice can be undone.
+  - A shared budget is one JSON document in `public.shared_budgets`, saved the same way. Each transaction has a `by` field with the member who paid.
 - **On the device:**
-  - A copy is kept in `localStorage` under `pulsefin_egp_v5:<user id>`. It is marked when it holds changes that have not reached the account yet.
-  - Signing out deletes this copy. If unsent changes would be lost, the app warns first and offers a backup.
+  - A copy is kept in `localStorage` under `pulsefin_egp_v5:<user id>`, and one per shared budget under `pulsefin_egp_v5:<user id>:shared:<budget id>`. A copy is marked when it holds changes that have not reached the account yet.
+  - Signing out deletes these copies. If unsent changes would be lost, the app warns first and offers a backup.
 - **When it saves:**
   - A change is written to the device copy 300 ms after the last edit.
   - It is sent to the account about a second later.
@@ -123,7 +128,7 @@ npm test        # builds, checks supabase/schema.sql in Postgres, then runs the 
 - **Offline:**
   - Changes stay on the device and are sent when the connection returns. The app retries with back-off and also when the browser reports it is online again.
   - The app opens offline from the device copy.
-- **Other devices:** when the page comes back into view, the app picks up changes saved from another device.
+- **Other devices and members:** when the page comes back into view, and every minute while it is open, the app picks up changes saved elsewhere.
 - **Several tabs:** a change in one tab is loaded in the others straight away.
 - **Data from before accounts:** after signing in to a new, empty account, the app offers to move data saved by the device-only version (or by version 4) into the account. Once the move is saved, the old device copy is removed.
 
@@ -143,6 +148,11 @@ Every value that is loaded or imported goes through one function, `normalizeStat
 - Text is stored as plain text and always escaped when shown.
 
 The same rules apply when typing into forms and when editing rows inline.
+
+## What changed in version 6.1
+
+- Shared budgets for up to 6 people, with invitations by email, "who paid" on each transaction, per-member totals, and owner controls (remove, rename, delete). Members can leave.
+- Edits from two devices or two members are merged instead of asking which copy to keep.
 
 ## What changed in version 6
 

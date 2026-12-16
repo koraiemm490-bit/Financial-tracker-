@@ -12,6 +12,7 @@ const { chromium } = require('playwright');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(root, 'dist', 'index.html'));
 const axeSource = readFileSync(join(root, 'node_modules', 'axe-core', 'axe.min.js'), 'utf8');
+const openPages = [];
 const shotDir = process.env.SCREENSHOT_DIR || '';
 const STORAGE_KEY = 'pulsefin_egp_v5';
 const EMAIL = 'me@example.com';
@@ -66,6 +67,7 @@ async function signIn(page, email = EMAIL, password = PASSWORD) {
 async function openPage(ctx, { seed, signIn: doSignIn = true, email = EMAIL, password = PASSWORD, admin = false, hash = '' } = {}) {
   const page = await ctx.newPage();
   page.problems = [];
+  openPages.push(page);
   page.on('console', (m) => {
     if (m.type() === 'error' || m.type() === 'warning') page.problems.push(`${m.type()}: ${m.text()}`);
   });
@@ -107,6 +109,10 @@ const saved = (page) => page.evaluate((k) => {
   const key = Object.keys(localStorage).find((x) => x.startsWith(k + ':'));
   return key ? JSON.parse(localStorage.getItem(key)) : null;
 }, STORAGE_KEY);
+const savedShared = (page) => page.evaluate(() => {
+  const key = Object.keys(localStorage).find((x) => x.includes(':shared:'));
+  return key ? JSON.parse(localStorage.getItem(key)) : null;
+});
 const remote = (ctx, email = EMAIL) => ctx.backend.workspaces.get(ctx.backend.userByEmail(email).id) || null;
 const syncPhase = (page) => page.getAttribute('#syncStatus', 'data-phase');
 async function waitSynced(page) {
@@ -690,42 +696,78 @@ test('offline: changes stay on the device and are sent when the connection retur
   await ctx.close();
 });
 
-test('another device saved in between: the person chooses, and can undo', async () => {
+test('another device saved in between: both sets of changes are merged', async () => {
   const ctx = await newContext();
   const page = await openPage(ctx);
   await startEmpty(page);
-  await addTx(page, { desc: 'من هذا الجهاز 1', amount: 1, category: 'Groceries' });
+  await addTx(page, { desc: 'من هذا الجهاز 1', amount: 100, category: 'Groceries' });
   await waitSynced(page);
+  const shownMonth = await page.inputValue('#activeMonthSelect');
   const elsewhere = JSON.parse(JSON.stringify(remote(ctx).data));
   elsewhere.transactions.push({ ...elsewhere.transactions[0], id: 'other-device', desc: 'من جهاز آخر' });
+  elsewhere.transactions[0].amount = 150; // edited on the other device
+  elsewhere.monthlyIncomeBaseline = 30000;
+  elsewhere.activeMonth = 'ALL'; // a view setting: must not move this page
   ctx.backend.saveFromElsewhere(EMAIL, elsewhere);
 
   await addTx(page, { desc: 'من هذا الجهاز 2', amount: 2, category: 'Groceries' });
+  await waitSynced(page);
+  assert(!(await page.isVisible('#confirmDialog')), 'no question asked');
+  const body = await page.textContent('#txTableBody');
+  assert(body.includes('من جهاز آخر') && body.includes('من هذا الجهاز 1') && body.includes('من هذا الجهاز 2'), 'all three transactions kept');
+  assert(body.includes('150'), 'the other device\'s edit kept');
+  eq(await page.inputValue('#monthlyIncomeInput'), '30000', 'the other device\'s setting kept');
+  eq(await page.inputValue('#activeMonthSelect'), shownMonth, 'this page\'s month view unchanged');
+  const descs = remote(ctx).data.transactions.map((t) => t.desc).sort().join('|');
+  eq(descs, ['من جهاز آخر', 'من هذا الجهاز 1', 'من هذا الجهاز 2'].sort().join('|'), 'merged copy saved to the account');
+  assert((await toastText(page)).includes('دُمجت'), 'told about the merge');
+
+  // A deletion on the other device is kept too.
+  const next = JSON.parse(JSON.stringify(remote(ctx).data));
+  next.transactions = next.transactions.filter((t) => t.id !== 'other-device');
+  ctx.backend.saveFromElsewhere(EMAIL, next);
+  await addTx(page, { desc: 'من هذا الجهاز 3', amount: 3, category: 'Groceries' });
+  await waitSynced(page);
+  assert(!(await page.textContent('#txTableBody')).includes('من جهاز آخر'), 'deleted elsewhere, so deleted here');
+  dropExpected400(page); // the server's "revision_conflict" answer
+  noProblems(page);
+  await ctx.close();
+});
+
+test('an old device copy with nothing to merge against: the person chooses, and can undo', async () => {
+  const ctx = await newContext();
+  const page = await openPage(ctx);
+  await startEmpty(page);
+  await addTx(page, { desc: 'أصلية', amount: 1, category: 'Groceries' });
+  await waitSynced(page);
+  ctx.backend.offline = true;
+  await addTx(page, { desc: 'من هذه الصفحة', amount: 2, category: 'Groceries' });
+  await page.waitForFunction(() => document.getElementById('syncStatus').getAttribute('data-phase') === 'offline', null, { timeout: 8000 });
+  // Simulate a copy saved by an older version, without the account's copy.
+  await page.evaluate((k) => {
+    const key = Object.keys(localStorage).find((x) => x.startsWith(k + ':'));
+    const rec = JSON.parse(localStorage.getItem(key));
+    rec.base = null;
+    localStorage.setItem(key, JSON.stringify(rec));
+  }, STORAGE_KEY);
+  await page.reload();
+  await waitForApp(page);
+  const elsewhere = JSON.parse(JSON.stringify(remote(ctx).data));
+  elsewhere.transactions.push({ ...elsewhere.transactions[0], id: 'other-device', desc: 'من جهاز آخر' });
+  ctx.backend.saveFromElsewhere(EMAIL, elsewhere);
+  ctx.backend.offline = false;
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await page.waitForSelector('#confirmDialog', { state: 'visible', timeout: 8000 });
-  assert((await page.textContent('#confirmDialogTitle')).includes('جهاز آخر'), 'conflict explained');
   eq(await syncPhase(page), 'conflict', 'status shows the conflict');
   await page.click('#confirmDialogOk'); // use the account's copy
   await page.waitForTimeout(300);
   let body = await page.textContent('#txTableBody');
-  assert(body.includes('من جهاز آخر') && !body.includes('من هذا الجهاز 2'), 'account copy shown');
-  eq((await saved(page)).dirty, false, 'nothing to send');
-
-  // Undo brings this page's version back and sends it.
-  await page.click('#toastContainer button');
+  assert(body.includes('من جهاز آخر') && !body.includes('من هذه الصفحة'), 'account copy shown');
+  await page.click('#toastContainer button'); // undo
   await waitSynced(page);
   body = await page.textContent('#txTableBody');
-  assert(body.includes('من هذا الجهاز 2'), 'undo restores this page\'s version');
-  assert(remote(ctx).data.transactions.some((t) => t.desc === 'من هذا الجهاز 2'), 'and saves it to the account');
-
-  // "Keep this page's version" overwrites the account copy.
-  ctx.backend.saveFromElsewhere(EMAIL, elsewhere);
-  await addTx(page, { desc: 'من هذا الجهاز 3', amount: 3, category: 'Groceries' });
-  await page.waitForSelector('#confirmDialog', { state: 'visible', timeout: 8000 });
-  await page.click('#confirmDialogExtra');
-  await waitSynced(page);
-  assert(remote(ctx).data.transactions.some((t) => t.desc === 'من هذا الجهاز 3'), 'this page\'s version kept');
-  dropExpected400(page); // the server's "revision_conflict" answer
-  noProblems(page);
+  assert(body.includes('من هذه الصفحة'), 'undo restores this page\'s version');
+  assert(remote(ctx).data.transactions.some((t) => t.desc === 'من هذه الصفحة'), 'and saves it to the account');
   await ctx.close();
 });
 
@@ -829,6 +871,196 @@ test('delete account removes the account and this device\'s copy', async () => {
   await ctx.close();
 });
 
+// ---------------------------------------------------------------------------
+// Shared budgets
+// ---------------------------------------------------------------------------
+const PARTNER = 'partner@example.com';
+
+// Owner creates a shared budget and invites PARTNER. Returns both pages.
+async function setUpSharedBudget(backend, { name = 'ميزانية البيت', copyPersonal = false } = {}) {
+  const ownerCtx = await newContext({}, { backend });
+  const owner = await openPage(ownerCtx);
+  await startEmpty(owner);
+  await addTx(owner, { desc: 'سر شخصي للمالك', amount: 777, category: 'Shopping' });
+  await waitSynced(owner);
+  await owner.click('#openSharingBtn');
+  await owner.fill('#shareCreateName', name);
+  if (copyPersonal) await owner.check('#shareCreateCopy');
+  await owner.click('#sharingDialogBody form[data-form="create"] button[type="submit"]');
+  await owner.waitForSelector('#shareInviteEmail', { state: 'visible' });
+  await owner.fill('#shareInviteEmail', PARTNER);
+  await owner.click('#sharingDialogBody form[data-form="invite"] button[type="submit"]');
+  await owner.waitForFunction((p) => document.getElementById('sharingDialogBody').textContent.includes(p), PARTNER);
+  await owner.click('#sharingCloseBtn');
+
+  const partnerCtx = await newContext({}, { backend });
+  backend.createUser(PARTNER);
+  const partner = await openPage(partnerCtx, { email: PARTNER });
+  await startEmpty(partner);
+  return { ownerCtx, owner, partnerCtx, partner };
+}
+
+test('shared budget: invite, accept, both edit, who paid, per-person totals', async () => {
+  const backend = new FakeSupabase();
+  const { ownerCtx, owner, partnerCtx, partner } = await setUpSharedBudget(backend);
+  const budget = backend.budgetByName('ميزانية البيت');
+  assert(budget, 'budget created');
+  eq(budget.data.transactions.length, 0, 'starts empty unless copying was chosen');
+  assert(await owner.isVisible('#sharedBanner'), 'owner now in the shared budget');
+  eq(await owner.inputValue('#workspaceSelect'), budget.id, 'switcher shows it');
+  assert(await owner.isVisible('#txPaidBy'), '"paid by" field shown in shared budgets');
+
+  // The partner sees the invitation.
+  await partner.waitForFunction(() => !document.getElementById('sharingBadge').classList.contains('hidden'));
+  eq(await partner.textContent('#sharingBadge'), '1', 'badge counts the invitation');
+  assert((await toastText(partner)).includes('ميزانية البيت'), 'toast about the invitation');
+  await partner.click('#openSharingBtn');
+  await partner.click('#sharingDialogBody button[data-action="accept"]');
+  await partner.waitForFunction(() => !document.getElementById('sharedBanner').classList.contains('hidden'));
+  assert((await partner.textContent('#sharedBannerMembers')).includes('me@example.com'), 'members listed');
+  assert(!(await partner.textContent('body')).includes('سر شخصي للمالك'), 'the owner\'s personal budget stays private');
+
+  // Partner adds an expense; owner adds income and an expense paid by the partner.
+  await addTx(partner, { desc: 'فاتورة الكهرباء', amount: 600, category: 'Utilities' });
+  await waitSynced(partner);
+  await addTx(owner, { desc: 'سوبر ماركت', amount: 400, category: 'Groceries' });
+  await waitSynced(owner);
+  const tx = (await savedShared(owner)).state.transactions;
+  assert(tx.some((t) => t.desc === 'فاتورة الكهرباء') && tx.some((t) => t.desc === 'سوبر ماركت'), 'both members\' changes merged in the owner\'s page');
+  eq(backend.budgets.get(budget.id).data.transactions.length, 2, 'both saved in the shared budget');
+  const ownerId = backend.userByEmail(EMAIL).id;
+  const partnerId = backend.userByEmail(PARTNER).id;
+  eq(tx.find((t) => t.desc === 'سوبر ماركت').by, ownerId, 'recorded who paid (owner)');
+  eq(tx.find((t) => t.desc === 'فاتورة الكهرباء').by, partnerId, 'recorded who paid (partner)');
+  await owner.waitForFunction(() => document.getElementById('txTableBody').textContent.includes('بواسطة: partner'), null, { timeout: 8000 });
+  const ownerTable = await owner.textContent('#txTableBody');
+  assert(ownerTable.includes('بواسطة: partner') && ownerTable.includes('بواسطة: أنت'), 'who paid shown in the table');
+  const contrib = await owner.textContent('#sharedContribGrid');
+  assert(contrib.includes('600') && contrib.includes('400') && contrib.includes('60%') && contrib.includes('40%'), 'per-person totals: ' + contrib);
+
+  if (shotDir) {
+    await owner.evaluate(() => window.scrollTo(0, 0));
+    await owner.screenshot({ path: join(shotDir, 'shared-budget.png'), fullPage: false });
+    await owner.click('#sharedBannerManageBtn');
+    await owner.screenshot({ path: join(shotDir, 'sharing-dialog.png'), fullPage: false });
+    await owner.click('#sharingCloseBtn');
+  }
+  // Choosing another member in "paid by".
+  await owner.selectOption('#txPaidBy', partnerId);
+  await addTx(owner, { desc: 'دفعها الشريك', amount: 50, category: 'Groceries' });
+  eq((await savedShared(owner)).state.transactions.find((t) => t.desc === 'دفعها الشريك').by, partnerId, 'paid-by choice saved');
+
+  // Partner picks up the owner's changes when coming back to the page.
+  await waitSynced(owner);
+  await partner.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await partner.waitForFunction(() => document.getElementById('txTableBody').textContent.includes('سوبر ماركت'), null, { timeout: 8000 });
+
+  // Switching back to the personal budget.
+  await owner.selectOption('#workspaceSelect', 'personal');
+  await owner.waitForFunction(() => document.getElementById('sharedBanner').classList.contains('hidden'));
+  assert((await owner.textContent('#txTableBody')).includes('سر شخصي للمالك'), 'personal budget back');
+  assert(!(await owner.isVisible('#txPaidBy')), 'no "paid by" in the personal budget');
+  // The last budget opened is remembered.
+  await partner.reload();
+  await waitForApp(partner);
+  assert(await partner.isVisible('#sharedBanner'), 'partner reopens the shared budget after reload');
+  dropExpected400(owner);
+  dropExpected400(partner);
+  noProblems(owner);
+  noProblems(partner);
+  await ownerCtx.close();
+  await partnerCtx.close();
+});
+
+test('shared budget: limits, roles, removing a member and deleting', async () => {
+  const backend = new FakeSupabase();
+  const { ownerCtx, owner, partnerCtx, partner } = await setUpSharedBudget(backend, { copyPersonal: true });
+  const budget = backend.budgetByName('ميزانية البيت');
+  assert(budget.data.transactions.some((t) => t.desc === 'سر شخصي للمالك'), 'copying the personal budget was chosen');
+  await partner.click('#openSharingBtn');
+  await partner.click('#sharingDialogBody button[data-action="accept"]');
+  await partner.waitForFunction(() => !document.getElementById('sharedBanner').classList.contains('hidden'));
+
+  // A member cannot manage; only "leave".
+  await partner.click('#sharedBannerManageBtn');
+  eq(await partner.locator('#shareInviteEmail').count(), 0, 'members cannot invite');
+  eq(await partner.locator('#sharingDialogBody button[data-action="remove"]').count(), 0, 'members cannot remove');
+  eq(await partner.locator('#sharingDialogBody button[data-action="leave"]').count(), 1, 'members can leave');
+  await partner.click('#sharingCloseBtn');
+
+  // Six people at most.
+  await owner.click('#sharedBannerManageBtn');
+  for (const e of ['a@example.com', 'b@example.com', 'c@example.com', 'd@example.com']) {
+    await owner.fill('#shareInviteEmail', e);
+    await owner.click('#sharingDialogBody form[data-form="invite"] button[type="submit"]');
+    await owner.waitForFunction((x) => document.getElementById('sharingDialogBody').textContent.includes(x), e);
+  }
+  eq(await owner.locator('#shareInviteEmail').count(), 0, 'invite form gone when full');
+  assert((await owner.textContent('#sharingDialogBody')).includes('ممتلئة'), 'says it is full');
+  await owner.click('#sharingDialogBody button[data-action="cancelInvite"]');
+  await owner.waitForSelector('#shareInviteEmail');
+  await owner.fill('#shareInviteEmail', PARTNER);
+  await owner.click('#sharingDialogBody form[data-form="invite"] button[type="submit"]');
+  await owner.waitForFunction(() => document.getElementById('toastContainer').textContent.includes('عضو بالفعل'));
+
+  // Rename.
+  await owner.fill('#shareRenameInput', 'البيت والعائلة');
+  await owner.click('#sharingDialogBody form[data-form="rename"] button[type="submit"]');
+  await owner.waitForFunction(() => document.getElementById('sharedBannerName').textContent === 'البيت والعائلة');
+
+  // Remove the partner: their page moves back to their personal budget.
+  await owner.click('#sharingDialogBody button[data-action="remove"]');
+  await owner.click('#confirmDialogOk');
+  await owner.waitForFunction(() => document.getElementById('toastContainer').textContent.includes('تمت إزالة العضو'));
+  await owner.click('#sharingCloseBtn');
+  await addTx(partner, { desc: 'بعد الإزالة', amount: 5, category: 'Groceries' });
+  await partner.waitForFunction(() => document.getElementById('sharedBanner').classList.contains('hidden'), null, { timeout: 8000 });
+  assert((await toastText(partner)).includes('لم تعد عضواً'), 'partner told');
+  eq(await partner.evaluate(() => Object.keys(localStorage).filter((k) => k.includes(':shared:')).length), 0, 'their copy of the shared budget removed');
+  assert(!backend.budgets.get(budget.id).data.transactions.some((t) => t.desc === 'بعد الإزالة'), 'nothing saved after removal');
+
+  // Delete for everyone.
+  await owner.click('#sharedBannerManageBtn');
+  await owner.click('#sharingDialogBody button[data-action="deleteBudget"]');
+  await owner.click('#confirmDialogOk');
+  await owner.waitForFunction(() => document.getElementById('sharedBanner').classList.contains('hidden'));
+  eq(backend.budgets.size, 0, 'deleted');
+  eq(await owner.inputValue('#workspaceSelect'), 'personal', 'owner back in the personal budget');
+  dropExpected400(partner);
+  dropExpected400(owner);
+  noProblems(owner);
+  await ownerCtx.close();
+  await partnerCtx.close();
+});
+
+test('shared budget: leaving, and signing out clears every copy on the device', async () => {
+  const backend = new FakeSupabase();
+  const { ownerCtx, owner, partnerCtx, partner } = await setUpSharedBudget(backend);
+  await partner.click('#openSharingBtn');
+  await partner.click('#sharingDialogBody button[data-action="accept"]');
+  await partner.waitForFunction(() => !document.getElementById('sharedBanner').classList.contains('hidden'));
+  await addTx(partner, { desc: 'معاملة مشتركة', amount: 9, category: 'Groceries' });
+  await waitSynced(partner);
+  await partner.click('#sharedBannerManageBtn');
+  await partner.click('#sharingDialogBody button[data-action="leave"]');
+  await partner.click('#confirmDialogOk');
+  await partner.waitForFunction(() => document.getElementById('sharedBanner').classList.contains('hidden'));
+  eq(backend.budgets.values().next().value.members.length, 1, 'partner left');
+  eq(await partner.evaluate(() => [...document.getElementById('workspaceSelect').options].length), 1, 'no longer in the switcher');
+
+  // Owner signs out: personal and shared copies are removed from the device.
+  await owner.click('#appleToolsMenuBtn');
+  await owner.click('#signOutBtn');
+  await owner.waitForSelector('#signInForm', { state: 'visible' });
+  eq(await owner.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('pulsefin_') && k !== 'pulsefin_theme').length), 0, 'no budget copies left');
+  noProblems(owner);
+  await ownerCtx.close();
+  await partnerCtx.close();
+});
+
 test('accessibility scan (axe-core), light and dark', async () => {
   // The page's CSP (correctly) blocks injected scripts, so this context bypasses it for axe.
   const ctx = await newContext({ bypassCSP: true });
@@ -869,6 +1101,15 @@ test('accessibility scan (axe-core), light and dark', async () => {
       results.push({ theme, tab, res });
     }
   }
+  // A shared budget, and the sharing window.
+  await page.click('#openSharingBtn');
+  await page.fill('#shareCreateName', 'مشتركة');
+  await page.click('#sharingDialogBody form[data-form="create"] button[type="submit"]');
+  await page.waitForSelector('#shareInviteEmail', { state: 'visible' });
+  await scan(page, 'dark', 'sharing dialog');
+  await page.click('#sharingCloseBtn');
+  await page.waitForTimeout(200);
+  await scan(page, 'dark', 'shared budget');
   // Also scan with the tools menu and a dialog open.
   await page.click('#tabBtnTracker');
   await page.click('#appleToolsMenuBtn');
@@ -936,6 +1177,7 @@ test('screenshots (light and dark)', async () => {
 
 // ---------------------------------------------------------------------------
 let failed = 0;
+
 const only = process.argv[2];
 for (const t of tests) {
   if (only && !t.name.includes(only)) continue;
@@ -945,6 +1187,7 @@ for (const t of tests) {
     console.log(`ok   ${t.name} (${Date.now() - t0} ms)`);
   } catch (err) {
     failed++;
+    if (process.env.E2E_DEBUG) for (const pg of openPages) { try { console.log('--- page', await pg.evaluate(() => ({ toasts: document.getElementById('toastContainer').textContent, dialog: document.getElementById('sharingDialogBody').textContent.slice(0, 400), ws: document.getElementById('workspaceSelect').value })), JSON.stringify(pg.problems || [])); } catch (e) { /* closed */ } }
     console.log(`FAIL ${t.name}\n     ${err.message.split('\n').join('\n     ')}`);
   }
 }

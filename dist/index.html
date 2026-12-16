@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dEAdc43T4D7l37O2hBIQ/ixOrYqWDEARykugt4qf2PM=' 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-P9R/F29RBXX3uoBHTrFHkTqsRu6ZEOKgRtcoGU2Kh+A=' 'sha256-9gq9RiRyQW0DFmFiHbyvdIzlMWuOBU+3rJRDFjNOLwE='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src https://hyjdrotsvvebffqfsted.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dEAdc43T4D7l37O2hBIQ/ixOrYqWDEARykugt4qf2PM=' 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-I5SaUk19qjNFNrz9wHLZcW5VSz4k5uZxBjC+JTIcURc=' 'sha256-Y/kGBHPU/0kb/9XPHPGQfqULw06zTQzU5HyechS2PRI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src https://hyjdrotsvvebffqfsted.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="no-referrer" />
   <title>نبض المالية — ميزانيتك الشخصية بالجنيه المصري</title>
   <meta name="description" content="تطبيق شخصي لإدارة الميزانية بالجنيه المصري: متابعة المصروفات، المقارنة الشهرية، حاسبة الادخار والقروض، وخطة سداد الديون. بياناتك محفوظة في حسابك وتصل إليها من أي جهاز." />
@@ -89,6 +89,10 @@ html.light .text-white,
 html.light .text-slate-100,
 html.light .text-slate-200 {
   color: #0f172a !important;
+}
+/* White text stays white on the red "danger" buttons. */
+html.light .bg-rose-600.text-white {
+  color: #ffffff !important;
 }
 html.light .text-slate-300,
 html.light .text-slate-400 {
@@ -633,7 +637,7 @@ html.light tbody tr:hover {
 #syncStatus[data-phase="conflict"] .sync-dot,
 #syncStatus[data-phase="error"] .sync-dot { background: #f43f5e; }
 
-*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:Cairo,system-ui,-apple-system,sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:JetBrains Mono,Cairo,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.\!container{width:100%!important}.container{width:100%}@media (min-width:640px){.\!container{max-width:640px!important}.container{max-width:640px}}@media (min-width:768px){.\!container{max-width:768px!important}.container{max-width:768px}}@media (min-width:1024px){.\!container{max-width:1024px!important}.container{max-width:1024px}}@media (min-width:1280px){.\!container{max-width:1280px!important}.container{max-width:1280px}}@media (min-width:1536px){.\!container{max-width:1536px!important}.container{max-width:1536px}}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border-width:0}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.\!visible{visibility:visible!important}.visible{visibility:visible}.fixed{position:fixed}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.bottom-5{bottom:1.25rem}.left-5{left:1.25rem}.top-0{top:0}.z-30{z-index:30}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.my-8{margin-top:2rem;margin-bottom:2rem}.mb-1{margin-bottom:.25rem}.mb-1\.5{margin-bottom:.375rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.mb-6{margin-bottom:1.5rem}.ml-1{margin-left:.25rem}.mr-1{margin-right:.25rem}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-6{margin-top:1.5rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.grid{display:grid}.hidden{display:none}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-2{height:.5rem}.h-2\.5{height:.625rem}.h-3\.5{height:.875rem}.h-4{height:1rem}.h-72{height:18rem}.h-full{height:100%}.max-h-48{max-height:12rem}.max-h-80{max-height:20rem}.min-h-\[30px\]{min-height:30px}.min-h-\[32px\]{min-height:32px}.min-h-\[34px\]{min-height:34px}.min-h-\[36px\]{min-height:36px}.min-h-\[38px\]{min-height:38px}.min-h-\[40px\]{min-height:40px}.min-h-\[44px\]{min-height:44px}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-2\.5{width:.625rem}.w-20{width:5rem}.w-24{width:6rem}.w-28{width:7rem}.w-3\.5{width:.875rem}.w-32{width:8rem}.w-36{width:9rem}.w-4{width:1rem}.w-56{width:14rem}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[120px\]{min-width:120px}.min-w-\[140px\]{min-width:140px}.min-w-\[180px\]{min-width:180px}.min-w-\[220px\]{min-width:220px}.min-w-\[40px\]{min-width:40px}.max-w-2xl{max-width:42rem}.max-w-7xl{max-width:80rem}.max-w-full{max-width:100%}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.border-collapse{border-collapse:collapse}.cursor-not-allowed{cursor:not-allowed}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.items-baseline{align-items:baseline}.items-stretch{align-items:stretch}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-3\.5{gap:.875rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.gap-6{gap:1.5rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-3\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.875rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.875rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.space-y-6>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem*var(--tw-space-y-reverse))}.divide-y>:not([hidden])~:not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px*(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px*var(--tw-divide-y-reverse))}.divide-slate-800\/60>:not([hidden])~:not([hidden]){border-color:rgba(30,41,59,.6)}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.overflow-x-hidden{overflow-x:hidden}.truncate{overflow:hidden;text-overflow:ellipsis}.truncate,.whitespace-nowrap{white-space:nowrap}.break-all{word-break:break-all}.rounded-2xl{border-radius:1rem}.rounded-\[18px\]{border-radius:18px}.rounded-\[20px\]{border-radius:20px}.rounded-\[24px\]{border-radius:24px}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-sm{border-radius:.125rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-r{border-right-width:1px}.border-t{border-top-width:1px}.border-\[\#0A84FF\]\/30{border-color:rgba(10,132,255,.3)}.border-\[\#0A84FF\]\/35{border-color:rgba(10,132,255,.35)}.border-\[\#30D158\]\/30{border-color:rgba(48,209,88,.3)}.border-\[\#FF453A\]\/30{border-color:rgba(255,69,58,.3)}.border-amber-500\/40{border-color:rgba(245,158,11,.4)}.border-emerald-500\/30{border-color:rgba(16,185,129,.3)}.border-emerald-500\/35{border-color:rgba(16,185,129,.35)}.border-emerald-500\/40{border-color:rgba(16,185,129,.4)}.border-emerald-500\/50{border-color:rgba(16,185,129,.5)}.border-emerald-600\/40{border-color:rgba(5,150,105,.4)}.border-emerald-600\/50{border-color:rgba(5,150,105,.5)}.border-emerald-700\/60{border-color:rgba(4,120,87,.6)}.border-rose-500\/30{border-color:rgba(244,63,94,.3)}.border-rose-500\/40{border-color:rgba(244,63,94,.4)}.border-rose-700{--tw-border-opacity:1;border-color:rgb(190 18 60/var(--tw-border-opacity,1))}.border-sky-500\/30{border-color:rgba(14,165,233,.3)}.border-sky-500\/40{border-color:rgba(14,165,233,.4)}.border-slate-500\/30{border-color:rgba(100,116,139,.3)}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85/var(--tw-border-opacity,1))}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59/var(--tw-border-opacity,1))}.border-slate-800\/70{border-color:rgba(30,41,59,.7)}.border-slate-800\/80{border-color:rgba(30,41,59,.8)}.border-slate-800\/90{border-color:rgba(30,41,59,.9)}.border-transparent{border-color:transparent}.border-white\/10{border-color:hsla(0,0%,100%,.1)}.bg-\[\#0A84FF\]{--tw-bg-opacity:1;background-color:rgb(10 132 255/var(--tw-bg-opacity,1))}.bg-\[\#0A84FF\]\/15{background-color:rgba(10,132,255,.15)}.bg-\[\#30D158\]\/20{background-color:rgba(48,209,88,.2)}.bg-\[\#5E5CE6\]\/20{background-color:rgba(94,92,230,.2)}.bg-\[\#FF453A\]\/15{background-color:rgba(255,69,58,.15)}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11/var(--tw-bg-opacity,1))}.bg-amber-500\/10{background-color:rgba(245,158,11,.1)}.bg-amber-500\/15{background-color:rgba(245,158,11,.15)}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129/var(--tw-bg-opacity,1))}.bg-emerald-500\/10{background-color:rgba(16,185,129,.1)}.bg-emerald-500\/15{background-color:rgba(16,185,129,.15)}.bg-emerald-500\/20{background-color:rgba(16,185,129,.2)}.bg-emerald-950\/60{background-color:rgba(2,44,34,.6)}.bg-rose-500{--tw-bg-opacity:1;background-color:rgb(244 63 94/var(--tw-bg-opacity,1))}.bg-rose-500\/10{background-color:rgba(244,63,94,.1)}.bg-rose-500\/15{background-color:rgba(244,63,94,.15)}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72/var(--tw-bg-opacity,1))}.bg-rose-950\/60{background-color:rgba(76,5,25,.6)}.bg-rose-950\/70{background-color:rgba(76,5,25,.7)}.bg-sky-500{--tw-bg-opacity:1;background-color:rgb(14 165 233/var(--tw-bg-opacity,1))}.bg-sky-500\/15{background-color:rgba(14,165,233,.15)}.bg-sky-950\/40{background-color:rgba(8,47,73,.4)}.bg-slate-500\/15{background-color:rgba(100,116,139,.15)}.bg-slate-700{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-slate-900\/75{background-color:rgba(15,23,42,.75)}.bg-slate-900\/90{background-color:rgba(15,23,42,.9)}.bg-slate-900\/95{background-color:rgba(15,23,42,.95)}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(2 6 23/var(--tw-bg-opacity,1))}.bg-slate-950\/50{background-color:rgba(2,6,23,.5)}.bg-slate-950\/60{background-color:rgba(2,6,23,.6)}.bg-slate-950\/70{background-color:rgba(2,6,23,.7)}.bg-slate-950\/75{background-color:rgba(2,6,23,.75)}.bg-slate-950\/80{background-color:rgba(2,6,23,.8)}.bg-slate-950\/90{background-color:rgba(2,6,23,.9)}.bg-teal-500\/15{background-color:rgba(20,184,166,.15)}.bg-transparent{background-color:transparent}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.p-1{padding:.25rem}.p-1\.5{padding:.375rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-10{padding-top:2.5rem;padding-bottom:2.5rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.pb-2{padding-bottom:.5rem}.pt-1{padding-top:.25rem}.pt-1\.5{padding-top:.375rem}.pt-2{padding-top:.5rem}.pt-3{padding-top:.75rem}.pt-4{padding-top:1rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:JetBrains Mono,Cairo,monospace}.font-sans{font-family:Cairo,system-ui,-apple-system,sans-serif}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.tabular-nums{--tw-numeric-spacing:tabular-nums;font-variant-numeric:var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction)}.leading-relaxed{line-height:1.625}.tracking-tight{letter-spacing:-.025em}.text-\[\#0A84FF\]{--tw-text-opacity:1;color:rgb(10 132 255/var(--tw-text-opacity,1))}.text-\[\#30D158\]{--tw-text-opacity:1;color:rgb(48 209 88/var(--tw-text-opacity,1))}.text-\[\#BF5AF2\]{--tw-text-opacity:1;color:rgb(191 90 242/var(--tw-text-opacity,1))}.text-\[\#FF453A\]{--tw-text-opacity:1;color:rgb(255 69 58/var(--tw-text-opacity,1))}.text-\[\#FF9F0A\]{--tw-text-opacity:1;color:rgb(255 159 10/var(--tw-text-opacity,1))}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138/var(--tw-text-opacity,1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36/var(--tw-text-opacity,1))}.text-emerald-200{--tw-text-opacity:1;color:rgb(167 243 208/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.text-rose-100{--tw-text-opacity:1;color:rgb(255 228 230/var(--tw-text-opacity,1))}.text-rose-200{--tw-text-opacity:1;color:rgb(254 205 211/var(--tw-text-opacity,1))}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175/var(--tw-text-opacity,1))}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.text-rose-700{--tw-text-opacity:1;color:rgb(190 18 60/var(--tw-text-opacity,1))}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252/var(--tw-text-opacity,1))}.text-sky-400{--tw-text-opacity:1;color:rgb(56 189 248/var(--tw-text-opacity,1))}.text-slate-100{--tw-text-opacity:1;color:rgb(241 245 249/var(--tw-text-opacity,1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-slate-950{--tw-text-opacity:1;color:rgb(2 6 23/var(--tw-text-opacity,1))}.text-teal-300{--tw-text-opacity:1;color:rgb(94 234 212/var(--tw-text-opacity,1))}.text-violet-300{--tw-text-opacity:1;color:rgb(196 181 253/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.accent-emerald-500{accent-color:#10b981}.opacity-50{opacity:.5}.opacity-70{opacity:.7}.opacity-75{opacity:.75}.opacity-80{opacity:.8}.shadow{--tw-shadow:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color),0 1px 2px -1px var(--tw-shadow-color)}.shadow,.shadow-2xl{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgba(0,0,0,.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.shadow-lg,.shadow-md{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color),0 2px 4px -2px var(--tw-shadow-color)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color),0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur{--tw-backdrop-blur:blur(8px)}.backdrop-blur,.backdrop-blur-sm{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-300{transition-duration:.3s}.selection\:bg-emerald-500\/30 ::-moz-selection{background-color:rgba(16,185,129,.3)}.selection\:bg-emerald-500\/30 ::selection{background-color:rgba(16,185,129,.3)}.selection\:text-emerald-200 ::-moz-selection{--tw-text-opacity:1;color:rgb(167 243 208/var(--tw-text-opacity,1))}.selection\:text-emerald-200 ::selection{--tw-text-opacity:1;color:rgb(167 243 208/var(--tw-text-opacity,1))}.selection\:bg-emerald-500\/30::-moz-selection{background-color:rgba(16,185,129,.3)}.selection\:bg-emerald-500\/30::selection{background-color:rgba(16,185,129,.3)}.selection\:text-emerald-200::-moz-selection{--tw-text-opacity:1;color:rgb(167 243 208/var(--tw-text-opacity,1))}.selection\:text-emerald-200::selection{--tw-text-opacity:1;color:rgb(167 243 208/var(--tw-text-opacity,1))}.hover\:border-rose-800\/50:hover{border-color:rgba(159,18,57,.5)}.hover\:bg-\[\#007AFF\]:hover{--tw-bg-opacity:1;background-color:rgb(0 122 255/var(--tw-bg-opacity,1))}.hover\:bg-\[\#0A84FF\]\/25:hover{background-color:rgba(10,132,255,.25)}.hover\:bg-\[\#FF453A\]\/25:hover{background-color:rgba(255,69,58,.25)}.hover\:bg-amber-400:hover{--tw-bg-opacity:1;background-color:rgb(251 191 36/var(--tw-bg-opacity,1))}.hover\:bg-emerald-400:hover{--tw-bg-opacity:1;background-color:rgb(52 211 153/var(--tw-bg-opacity,1))}.hover\:bg-emerald-500\/25:hover{background-color:rgba(16,185,129,.25)}.hover\:bg-emerald-500\/30:hover{background-color:rgba(16,185,129,.3)}.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242/var(--tw-bg-opacity,1))}.hover\:bg-rose-500:hover{--tw-bg-opacity:1;background-color:rgb(244 63 94/var(--tw-bg-opacity,1))}.hover\:bg-rose-900:hover{--tw-bg-opacity:1;background-color:rgb(136 19 55/var(--tw-bg-opacity,1))}.hover\:bg-rose-950\/50:hover{background-color:rgba(76,5,25,.5)}.hover\:bg-rose-950\/60:hover{background-color:rgba(76,5,25,.6)}.hover\:bg-sky-500\/25:hover{background-color:rgba(14,165,233,.25)}.hover\:bg-sky-900\/50:hover{background-color:rgba(12,74,110,.5)}.hover\:bg-sky-950\/50:hover{background-color:rgba(8,47,73,.5)}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.hover\:bg-slate-800\/70:hover{background-color:rgba(30,41,59,.7)}.hover\:bg-slate-900\/60:hover{background-color:rgba(15,23,42,.6)}.hover\:bg-slate-950\/50:hover{background-color:rgba(2,6,23,.5)}.hover\:text-emerald-300:hover{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.hover\:text-rose-300:hover{--tw-text-opacity:1;color:rgb(253 164 175/var(--tw-text-opacity,1))}.hover\:text-rose-400:hover{--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.hover\:text-sky-300:hover{--tw-text-opacity:1;color:rgb(125 211 252/var(--tw-text-opacity,1))}.hover\:text-slate-200:hover{--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.hover\:underline:hover{text-decoration-line:underline}.focus\:not-sr-only:focus{position:static;width:auto;height:auto;padding:0;margin:0;overflow:visible;clip:auto;white-space:normal}.focus\:fixed:focus{position:fixed}.focus\:right-3:focus{right:.75rem}.focus\:top-3:focus{top:.75rem}.focus\:z-50:focus{z-index:50}.focus\:rounded-xl:focus{border-radius:.75rem}.focus\:bg-emerald-500:focus{--tw-bg-opacity:1;background-color:rgb(16 185 129/var(--tw-bg-opacity,1))}.focus\:px-4:focus{padding-left:1rem;padding-right:1rem}.focus\:py-2:focus{padding-top:.5rem;padding-bottom:.5rem}.focus\:text-xs:focus{font-size:.75rem;line-height:1rem}.focus\:font-bold:focus{font-weight:700}.focus\:text-slate-950:focus{--tw-text-opacity:1;color:rgb(2 6 23/var(--tw-text-opacity,1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-1:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color)}.focus\:ring-1:focus,.focus\:ring-2:focus{box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color)}.focus\:ring-emerald-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(16 185 129/var(--tw-ring-opacity,1))}@media (min-width:640px){.sm\:col-span-1{grid-column:span 1/span 1}.sm\:col-span-2{grid-column:span 2/span 2}.sm\:col-span-3{grid-column:span 3/span 3}.sm\:col-span-4{grid-column:span 4/span 4}.sm\:col-span-5{grid-column:span 5/span 5}.sm\:block{display:block}.sm\:w-36{width:9rem}.sm\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.sm\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.sm\:grid-cols-9{grid-template-columns:repeat(9,minmax(0,1fr))}.sm\:p-6{padding:1.5rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:.875rem;line-height:1.25rem}}@media (min-width:768px){.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (min-width:1024px){.lg\:col-span-5{grid-column:span 5/span 5}.lg\:col-span-6{grid-column:span 6/span 6}.lg\:col-span-7{grid-column:span 7/span 7}.lg\:w-auto{width:auto}.lg\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.lg\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.lg\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.lg\:items-end{align-items:flex-end}.lg\:justify-end{justify-content:flex-end}}
+*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:Cairo,system-ui,-apple-system,sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:JetBrains Mono,Cairo,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.\!container{width:100%!important}.container{width:100%}@media (min-width:640px){.\!container{max-width:640px!important}.container{max-width:640px}}@media (min-width:768px){.\!container{max-width:768px!important}.container{max-width:768px}}@media (min-width:1024px){.\!container{max-width:1024px!important}.container{max-width:1024px}}@media (min-width:1280px){.\!container{max-width:1280px!important}.container{max-width:1280px}}@media (min-width:1536px){.\!container{max-width:1536px!important}.container{max-width:1536px}}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border-width:0}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.\!visible{visibility:visible!important}.visible{visibility:visible}.fixed{position:fixed}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.bottom-5{bottom:1.25rem}.left-5{left:1.25rem}.top-0{top:0}.z-30{z-index:30}.z-50{z-index:50}.z-\[60\]{z-index:60}.mx-auto{margin-left:auto;margin-right:auto}.my-auto{margin-top:auto;margin-bottom:auto}.mb-1{margin-bottom:.25rem}.mb-1\.5{margin-bottom:.375rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.mb-6{margin-bottom:1.5rem}.ml-1{margin-left:.25rem}.mr-1{margin-right:.25rem}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-6{margin-top:1.5rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.grid{display:grid}.hidden{display:none}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-2{height:.5rem}.h-2\.5{height:.625rem}.h-3\.5{height:.875rem}.h-4{height:1rem}.h-72{height:18rem}.h-\[18px\]{height:18px}.h-full{height:100%}.max-h-48{max-height:12rem}.max-h-80{max-height:20rem}.min-h-\[30px\]{min-height:30px}.min-h-\[32px\]{min-height:32px}.min-h-\[34px\]{min-height:34px}.min-h-\[36px\]{min-height:36px}.min-h-\[38px\]{min-height:38px}.min-h-\[40px\]{min-height:40px}.min-h-\[44px\]{min-height:44px}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-2\.5{width:.625rem}.w-20{width:5rem}.w-24{width:6rem}.w-28{width:7rem}.w-3\.5{width:.875rem}.w-32{width:8rem}.w-36{width:9rem}.w-4{width:1rem}.w-56{width:14rem}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[120px\]{min-width:120px}.min-w-\[140px\]{min-width:140px}.min-w-\[180px\]{min-width:180px}.min-w-\[18px\]{min-width:18px}.min-w-\[220px\]{min-width:220px}.min-w-\[40px\]{min-width:40px}.max-w-2xl{max-width:42rem}.max-w-7xl{max-width:80rem}.max-w-\[210px\]{max-width:210px}.max-w-full{max-width:100%}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.border-collapse{border-collapse:collapse}.cursor-not-allowed{cursor:not-allowed}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.items-baseline{align-items:baseline}.items-stretch{align-items:stretch}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-3\.5{gap:.875rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.gap-6{gap:1.5rem}.space-y-0\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.125rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.125rem*var(--tw-space-y-reverse))}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-3\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.875rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.875rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.space-y-6>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem*var(--tw-space-y-reverse))}.divide-y>:not([hidden])~:not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px*(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px*var(--tw-divide-y-reverse))}.divide-slate-800\/60>:not([hidden])~:not([hidden]){border-color:rgba(30,41,59,.6)}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.overflow-x-hidden{overflow-x:hidden}.truncate{overflow:hidden;text-overflow:ellipsis}.truncate,.whitespace-nowrap{white-space:nowrap}.break-words{overflow-wrap:break-word}.break-all{word-break:break-all}.rounded-2xl{border-radius:1rem}.rounded-\[18px\]{border-radius:18px}.rounded-\[20px\]{border-radius:20px}.rounded-\[24px\]{border-radius:24px}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-sm{border-radius:.125rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-r{border-right-width:1px}.border-t{border-top-width:1px}.border-\[\#0A84FF\]\/30{border-color:rgba(10,132,255,.3)}.border-\[\#0A84FF\]\/35{border-color:rgba(10,132,255,.35)}.border-\[\#30D158\]\/30{border-color:rgba(48,209,88,.3)}.border-\[\#FF453A\]\/30{border-color:rgba(255,69,58,.3)}.border-amber-500\/40{border-color:rgba(245,158,11,.4)}.border-emerald-500\/30{border-color:rgba(16,185,129,.3)}.border-emerald-500\/35{border-color:rgba(16,185,129,.35)}.border-emerald-500\/40{border-color:rgba(16,185,129,.4)}.border-emerald-500\/50{border-color:rgba(16,185,129,.5)}.border-emerald-600\/40{border-color:rgba(5,150,105,.4)}.border-emerald-600\/50{border-color:rgba(5,150,105,.5)}.border-emerald-700\/60{border-color:rgba(4,120,87,.6)}.border-rose-500\/30{border-color:rgba(244,63,94,.3)}.border-rose-500\/40{border-color:rgba(244,63,94,.4)}.border-rose-700{--tw-border-opacity:1;border-color:rgb(190 18 60/var(--tw-border-opacity,1))}.border-sky-500\/30{border-color:rgba(14,165,233,.3)}.border-sky-500\/40{border-color:rgba(14,165,233,.4)}.border-slate-500\/30{border-color:rgba(100,116,139,.3)}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85/var(--tw-border-opacity,1))}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59/var(--tw-border-opacity,1))}.border-slate-800\/70{border-color:rgba(30,41,59,.7)}.border-slate-800\/80{border-color:rgba(30,41,59,.8)}.border-slate-800\/90{border-color:rgba(30,41,59,.9)}.border-transparent{border-color:transparent}.border-violet-500\/40{border-color:rgba(139,92,246,.4)}.border-white\/10{border-color:hsla(0,0%,100%,.1)}.bg-\[\#0A84FF\]{--tw-bg-opacity:1;background-color:rgb(10 132 255/var(--tw-bg-opacity,1))}.bg-\[\#0A84FF\]\/15{background-color:rgba(10,132,255,.15)}.bg-\[\#30D158\]\/20{background-color:rgba(48,209,88,.2)}.bg-\[\#5E5CE6\]\/20{background-color:rgba(94,92,230,.2)}.bg-\[\#FF453A\]\/15{background-color:rgba(255,69,58,.15)}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11/var(--tw-bg-opacity,1))}.bg-amber-500\/10{background-color:rgba(245,158,11,.1)}.bg-amber-500\/15{background-color:rgba(245,158,11,.15)}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129/var(--tw-bg-opacity,1))}.bg-emerald-500\/10{background-color:rgba(16,185,129,.1)}.bg-emerald-500\/15{background-color:rgba(16,185,129,.15)}.bg-emerald-500\/20{background-color:rgba(16,185,129,.2)}.bg-emerald-950\/60{background-color:rgba(2,44,34,.6)}.bg-rose-500{--tw-bg-opacity:1;background-color:rgb(244 63 94/var(--tw-bg-opacity,1))}.bg-rose-500\/10{background-color:rgba(244,63,94,.1)}.bg-rose-500\/15{background-color:rgba(244,63,94,.15)}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72/var(--tw-bg-opacity,1))}.bg-rose-950\/60{background-color:rgba(76,5,25,.6)}.bg-rose-950\/70{background-color:rgba(76,5,25,.7)}.bg-sky-500{--tw-bg-opacity:1;background-color:rgb(14 165 233/var(--tw-bg-opacity,1))}.bg-sky-500\/15{background-color:rgba(14,165,233,.15)}.bg-sky-950\/40{background-color:rgba(8,47,73,.4)}.bg-slate-500\/15{background-color:rgba(100,116,139,.15)}.bg-slate-700{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-slate-900\/75{background-color:rgba(15,23,42,.75)}.bg-slate-900\/90{background-color:rgba(15,23,42,.9)}.bg-slate-900\/95{background-color:rgba(15,23,42,.95)}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(2 6 23/var(--tw-bg-opacity,1))}.bg-slate-950\/50{background-color:rgba(2,6,23,.5)}.bg-slate-950\/60{background-color:rgba(2,6,23,.6)}.bg-slate-950\/70{background-color:rgba(2,6,23,.7)}.bg-slate-950\/75{background-color:rgba(2,6,23,.75)}.bg-slate-950\/80{background-color:rgba(2,6,23,.8)}.bg-slate-950\/90{background-color:rgba(2,6,23,.9)}.bg-teal-500\/15{background-color:rgba(20,184,166,.15)}.bg-transparent{background-color:transparent}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.p-1{padding:.25rem}.p-1\.5{padding:.375rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-10{padding-top:2.5rem;padding-bottom:2.5rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.pb-2{padding-bottom:.5rem}.pt-1{padding-top:.25rem}.pt-1\.5{padding-top:.375rem}.pt-2{padding-top:.5rem}.pt-3{padding-top:.75rem}.pt-4{padding-top:1rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:JetBrains Mono,Cairo,monospace}.font-sans{font-family:Cairo,system-ui,-apple-system,sans-serif}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.tabular-nums{--tw-numeric-spacing:tabular-nums;font-variant-numeric:var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction)}.leading-\[18px\]{line-height:18px}.leading-relaxed{line-height:1.625}.tracking-tight{letter-spacing:-.025em}.text-\[\#0A84FF\]{--tw-text-opacity:1;color:rgb(10 132 255/var(--tw-text-opacity,1))}.text-\[\#30D158\]{--tw-text-opacity:1;color:rgb(48 209 88/var(--tw-text-opacity,1))}.text-\[\#BF5AF2\]{--tw-text-opacity:1;color:rgb(191 90 242/var(--tw-text-opacity,1))}.text-\[\#FF453A\]{--tw-text-opacity:1;color:rgb(255 69 58/var(--tw-text-opacity,1))}.text-\[\#FF9F0A\]{--tw-text-opacity:1;color:rgb(255 159 10/var(--tw-text-opacity,1))}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138/var(--tw-text-opacity,1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36/var(--tw-text-opacity,1))}.text-emerald-200{--tw-text-opacity:1;color:rgb(167 243 208/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.text-rose-100{--tw-text-opacity:1;color:rgb(255 228 230/var(--tw-text-opacity,1))}.text-rose-200{--tw-text-opacity:1;color:rgb(254 205 211/var(--tw-text-opacity,1))}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175/var(--tw-text-opacity,1))}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.text-rose-700{--tw-text-opacity:1;color:rgb(190 18 60/var(--tw-text-opacity,1))}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252/var(--tw-text-opacity,1))}.text-sky-400{--tw-text-opacity:1;color:rgb(56 189 248/var(--tw-text-opacity,1))}.text-slate-100{--tw-text-opacity:1;color:rgb(241 245 249/var(--tw-text-opacity,1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-slate-950{--tw-text-opacity:1;color:rgb(2 6 23/var(--tw-text-opacity,1))}.text-teal-300{--tw-text-opacity:1;color:rgb(94 234 212/var(--tw-text-opacity,1))}.text-violet-300{--tw-text-opacity:1;color:rgb(196 181 253/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.accent-emerald-500{accent-color:#10b981}.opacity-50{opacity:.5}.opacity-70{opacity:.7}.opacity-75{opacity:.75}.opacity-80{opacity:.8}.shadow{--tw-shadow:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color),0 1px 2px -1px var(--tw-shadow-color)}.shadow,.shadow-2xl{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgba(0,0,0,.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.shadow-lg,.shadow-md{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color),0 2px 4px -2px var(--tw-shadow-color)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color),0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur{--tw-backdrop-blur:blur(8px)}.backdrop-blur,.backdrop-blur-sm{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-300{transition-duration:.3s}.selection\:bg-emerald-500\/30 ::-moz-selection{background-color:rgba(16,185,129,.3)}.selection\:bg-emerald-500\/30 ::selection{background-color:rgba(16,185,129,.3)}.selection\:text-emerald-200 ::-moz-selection{--tw-text-opacity:1;color:rgb(167 243 208/var(--tw-text-opacity,1))}.selection\:text-emerald-200 ::selection{--tw-text-opacity:1;color:rgb(167 243 208/var(--tw-text-opacity,1))}.selection\:bg-emerald-500\/30::-moz-selection{background-color:rgba(16,185,129,.3)}.selection\:bg-emerald-500\/30::selection{background-color:rgba(16,185,129,.3)}.selection\:text-emerald-200::-moz-selection{--tw-text-opacity:1;color:rgb(167 243 208/var(--tw-text-opacity,1))}.selection\:text-emerald-200::selection{--tw-text-opacity:1;color:rgb(167 243 208/var(--tw-text-opacity,1))}.hover\:border-rose-800\/50:hover{border-color:rgba(159,18,57,.5)}.hover\:bg-\[\#007AFF\]:hover{--tw-bg-opacity:1;background-color:rgb(0 122 255/var(--tw-bg-opacity,1))}.hover\:bg-\[\#0A84FF\]\/25:hover{background-color:rgba(10,132,255,.25)}.hover\:bg-\[\#FF453A\]\/25:hover{background-color:rgba(255,69,58,.25)}.hover\:bg-amber-400:hover{--tw-bg-opacity:1;background-color:rgb(251 191 36/var(--tw-bg-opacity,1))}.hover\:bg-emerald-400:hover{--tw-bg-opacity:1;background-color:rgb(52 211 153/var(--tw-bg-opacity,1))}.hover\:bg-emerald-500\/25:hover{background-color:rgba(16,185,129,.25)}.hover\:bg-emerald-500\/30:hover{background-color:rgba(16,185,129,.3)}.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242/var(--tw-bg-opacity,1))}.hover\:bg-rose-500:hover{--tw-bg-opacity:1;background-color:rgb(244 63 94/var(--tw-bg-opacity,1))}.hover\:bg-rose-900:hover{--tw-bg-opacity:1;background-color:rgb(136 19 55/var(--tw-bg-opacity,1))}.hover\:bg-rose-950\/50:hover{background-color:rgba(76,5,25,.5)}.hover\:bg-rose-950\/60:hover{background-color:rgba(76,5,25,.6)}.hover\:bg-sky-500\/25:hover{background-color:rgba(14,165,233,.25)}.hover\:bg-sky-900\/50:hover{background-color:rgba(12,74,110,.5)}.hover\:bg-sky-950\/50:hover{background-color:rgba(8,47,73,.5)}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.hover\:bg-slate-800\/70:hover{background-color:rgba(30,41,59,.7)}.hover\:bg-slate-900\/60:hover{background-color:rgba(15,23,42,.6)}.hover\:bg-slate-950\/50:hover{background-color:rgba(2,6,23,.5)}.hover\:text-emerald-300:hover{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.hover\:text-rose-300:hover{--tw-text-opacity:1;color:rgb(253 164 175/var(--tw-text-opacity,1))}.hover\:text-rose-400:hover{--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.hover\:text-sky-300:hover{--tw-text-opacity:1;color:rgb(125 211 252/var(--tw-text-opacity,1))}.hover\:text-slate-200:hover{--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.hover\:underline:hover{text-decoration-line:underline}.focus\:not-sr-only:focus{position:static;width:auto;height:auto;padding:0;margin:0;overflow:visible;clip:auto;white-space:normal}.focus\:fixed:focus{position:fixed}.focus\:right-3:focus{right:.75rem}.focus\:top-3:focus{top:.75rem}.focus\:z-50:focus{z-index:50}.focus\:rounded-xl:focus{border-radius:.75rem}.focus\:bg-emerald-500:focus{--tw-bg-opacity:1;background-color:rgb(16 185 129/var(--tw-bg-opacity,1))}.focus\:px-4:focus{padding-left:1rem;padding-right:1rem}.focus\:py-2:focus{padding-top:.5rem;padding-bottom:.5rem}.focus\:text-xs:focus{font-size:.75rem;line-height:1rem}.focus\:font-bold:focus{font-weight:700}.focus\:text-slate-950:focus{--tw-text-opacity:1;color:rgb(2 6 23/var(--tw-text-opacity,1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-1:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color)}.focus\:ring-1:focus,.focus\:ring-2:focus{box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color)}.focus\:ring-emerald-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(16 185 129/var(--tw-ring-opacity,1))}@media (min-width:640px){.sm\:col-span-1{grid-column:span 1/span 1}.sm\:col-span-2{grid-column:span 2/span 2}.sm\:col-span-3{grid-column:span 3/span 3}.sm\:col-span-4{grid-column:span 4/span 4}.sm\:col-span-5{grid-column:span 5/span 5}.sm\:block{display:block}.sm\:w-36{width:9rem}.sm\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.sm\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.sm\:grid-cols-9{grid-template-columns:repeat(9,minmax(0,1fr))}.sm\:p-6{padding:1.5rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:.875rem;line-height:1.25rem}}@media (min-width:768px){.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (min-width:1024px){.lg\:col-span-5{grid-column:span 5/span 5}.lg\:col-span-6{grid-column:span 6/span 6}.lg\:col-span-7{grid-column:span 7/span 7}.lg\:w-auto{width:auto}.lg\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.lg\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.lg\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.lg\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.lg\:items-end{align-items:flex-end}.lg\:justify-end{justify-content:flex-end}}
 </style>
 </head>
 <body class="text-slate-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 min-h-screen flex flex-col">
@@ -744,8 +748,8 @@ html.light tbody tr:hover {
   <input id="importJsonInput" aria-label="استيراد ملف JSON" type="file" accept=".json,application/json" class="hidden" />
 
   <!-- نافذة تأكيد عامة (يملؤها السكربت) -->
-  <div id="confirmDialog" role="dialog" aria-modal="true" aria-labelledby="confirmDialogTitle" aria-describedby="confirmDialogMessage" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 overflow-y-auto">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl my-8">
+  <div id="confirmDialog" role="dialog" aria-modal="true" aria-labelledby="confirmDialogTitle" aria-describedby="confirmDialogMessage" class="fixed inset-0 z-[60] hidden items-start justify-center bg-slate-950/80 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl my-auto">
       <h2 id="confirmDialogTitle" class="text-lg font-bold text-white mb-3"></h2>
       <p id="confirmDialogMessage" class="text-sm text-slate-300 mb-6 leading-relaxed"></p>
       <div class="flex flex-wrap items-center justify-end gap-2">
@@ -757,14 +761,14 @@ html.light tbody tr:hover {
   </div>
 
   <!-- نافذة حذف كل البيانات -->
-  <div id="resetDialog" role="dialog" aria-modal="true" aria-labelledby="resetDialogTitle" aria-describedby="resetDialogText" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 overflow-y-auto">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl my-8">
+  <div id="resetDialog" role="dialog" aria-modal="true" aria-labelledby="resetDialogTitle" aria-describedby="resetDialogText" class="fixed inset-0 z-50 hidden items-start justify-center bg-slate-950/80 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl my-auto">
       <div class="flex items-center gap-3 mb-3">
         <div class="w-10 h-10 rounded-full bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 font-bold" aria-hidden="true">!</div>
         <h2 id="resetDialogTitle" class="text-lg font-bold text-white">حذف كل بياناتك؟</h2>
       </div>
       <p id="resetDialogText" class="text-sm text-slate-300 mb-4 leading-relaxed">
-        سيُحذف من حسابك كل ما سجلته: المعاملات والديون والفئات والاختصارات وإعدادات الحاسبات، وتبدأ من صفحة فارغة.
+        <span id="resetDialogScope">سيُحذف من حسابك</span> كل ما سجلته: المعاملات والديون والفئات والاختصارات وإعدادات الحاسبات، وتبدأ من صفحة فارغة.
         يمكنك التراجع مباشرة بعد الحذف، لكن بعد إغلاق الصفحة لا يمكن الاسترجاع إلا من نسخة احتياطية.
       </p>
       <button id="resetBackupBtn" type="button" class="w-full mb-5 min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 transition">
@@ -777,9 +781,20 @@ html.light tbody tr:hover {
     </div>
   </div>
 
+  <!-- نافذة المشاركة والميزانيات المشتركة (يملؤها السكربت) -->
+  <div id="sharingDialog" role="dialog" aria-modal="true" aria-labelledby="sharingDialogTitle" class="fixed inset-0 z-50 hidden items-start justify-center bg-slate-950/80 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl my-auto space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="sharingDialogTitle" class="text-lg font-bold text-white">الميزانيات المشتركة</h2>
+        <button id="sharingCloseBtn" type="button" data-dialog-cancel class="min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">إغلاق</button>
+      </div>
+      <div id="sharingDialogBody" class="space-y-4"></div>
+    </div>
+  </div>
+
   <!-- نافذة الترحيب عند أول استخدام -->
-  <div id="welcomeDialog" role="dialog" aria-modal="true" aria-labelledby="welcomeDialogTitle" aria-describedby="welcomeDialogText" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 overflow-y-auto">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl my-8 space-y-4">
+  <div id="welcomeDialog" role="dialog" aria-modal="true" aria-labelledby="welcomeDialogTitle" aria-describedby="welcomeDialogText" class="fixed inset-0 z-50 hidden items-start justify-center bg-slate-950/80 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl my-auto space-y-4">
       <h2 id="welcomeDialogTitle" class="text-xl font-bold text-white">أهلاً بك في نبض المالية</h2>
       <div id="welcomeDialogText" class="space-y-2 text-sm text-slate-300 leading-relaxed">
         <p>تطبيق شخصي لمتابعة ميزانيتك بالجنيه المصري.</p>
@@ -813,6 +828,13 @@ html.light tbody tr:hover {
         <div class="flex flex-wrap items-center justify-between lg:justify-end gap-1.5">
 
           <div class="flex flex-wrap items-center gap-1.5">
+            <label for="workspaceSelect" class="sr-only">الميزانية المعروضة</label>
+            <select id="workspaceSelect" class="min-h-[34px] max-w-[210px] truncate px-3 py-1 rounded-full text-xs font-bold apple-pill-btn transition"></select>
+            <button id="openSharingBtn" type="button" aria-label="المشاركة والميزانيات المشتركة" class="min-h-[34px] px-3 py-1 rounded-full text-xs font-bold apple-pill-btn transition flex items-center gap-1.5">
+              <span aria-hidden="true">👥</span>
+              <span>المشاركة</span>
+              <span id="sharingBadge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[11px] leading-[18px] text-center" aria-hidden="true">0</span>
+            </button>
             <button id="syncStatus" type="button" class="min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold apple-pill-btn transition flex items-center gap-1.5" data-phase="idle">
               <span id="syncStatusDot" class="sync-dot" aria-hidden="true"></span>
               <span id="syncStatusText">جارٍ التحميل…</span>
@@ -877,6 +899,22 @@ html.light tbody tr:hover {
     </section>
 
     <!-- تنبيه البيانات التجريبية -->
+    <!-- الميزانية المشتركة: الأعضاء ومساهمة كل عضو -->
+    <section id="sharedBanner" aria-labelledby="sharedBannerName" class="hidden bg-slate-900/90 border border-violet-500/40 rounded-2xl p-4 space-y-3">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="space-y-0.5 min-w-0">
+          <p class="text-[11px] font-semibold text-violet-300">👥 ميزانية مشتركة</p>
+          <h2 id="sharedBannerName" class="text-base font-bold text-white break-words"></h2>
+          <p id="sharedBannerMembers" class="text-xs text-slate-400 break-all"></p>
+        </div>
+        <button id="sharedBannerManageBtn" type="button" class="min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">الأعضاء والدعوات</button>
+      </div>
+      <div>
+        <p id="sharedContribTitle" class="text-xs font-semibold text-slate-300 mb-2"></p>
+        <div id="sharedContribGrid" class="grid grid-cols-2 lg:grid-cols-3 gap-2"></div>
+      </div>
+    </section>
+
     <section id="sampleBanner" aria-label="بيانات تجريبية" class="hidden bg-amber-500/10 border border-amber-500/40 rounded-2xl p-4">
       <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
         <p class="text-amber-200 leading-relaxed"><strong>أنت تشاهد بيانات تجريبية.</strong> جرّب التطبيق بحرية، ثم امسحها لتبدأ بأرقامك الحقيقية.</p>
@@ -1420,6 +1458,11 @@ html.light tbody tr:hover {
                     <option value="Bank Transfer">إنستا باي / تحويل بنكي</option>
                     <option value="Wallet">محفظة إلكترونية</option>
                   </select>
+                </div>
+
+                <div id="txPaidByWrap" class="hidden sm:col-span-2">
+                  <label for="txPaidBy" class="block text-xs text-slate-400 mb-1">من دفع / أضاف</label>
+                  <select id="txPaidBy" class="min-h-[40px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
                 </div>
 
                 <div class="sm:col-span-4 flex flex-wrap items-end gap-2">
@@ -2162,7 +2205,17 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         ['not_admin', 'not_admin'],
         ['not_allowed', 'not_allowed'],
         ['cannot_change_self', 'not_allowed'],
-        ['invalid_data', 'invalid']
+        ['invalid_data', 'invalid'],
+        ['not_member', 'not_member'],
+        ['not_owner', 'not_owner'],
+        ['owner_cannot_leave', 'owner_cannot_leave'],
+        ['budget_full', 'budget_full'],
+        ['already_member', 'already_member'],
+        ['already_invited', 'already_invited'],
+        ['invalid_email', 'invalid_email'],
+        ['invalid_name', 'invalid_name'],
+        ['limit_reached', 'limit_reached'],
+        ['email_not_confirmed', 'email_not_confirmed']
       ];
 
       function classify(error, status) {
@@ -2650,6 +2703,22 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           return rpc('save_workspace', { p_data: data, p_base_revision: baseRevision });
         },
         deleteAccount: function () { return rpc('delete_my_account'); },
+        // Shared budgets
+        listBudgets: function () { return rpc('list_my_budgets'); },
+        myInvites: function () { return rpc('my_invites'); },
+        createSharedBudget: function (name, data) { return rpc('create_shared_budget', { p_name: name, p_data: data }); },
+        invite: function (budgetId, email) { return rpc('invite_to_budget', { p_budget: budgetId, p_email: email }); },
+        cancelInvite: function (inviteId) { return rpc('cancel_invite', { p_invite: inviteId }); },
+        acceptInvite: function (inviteId) { return rpc('accept_invite', { p_invite: inviteId }); },
+        declineInvite: function (inviteId) { return rpc('decline_invite', { p_invite: inviteId }); },
+        leaveBudget: function (budgetId) { return rpc('leave_budget', { p_budget: budgetId }); },
+        removeMember: function (budgetId, userId) { return rpc('remove_member', { p_budget: budgetId, p_user: userId }); },
+        renameBudget: function (budgetId, name) { return rpc('rename_shared_budget', { p_budget: budgetId, p_name: name }); },
+        deleteSharedBudget: function (budgetId) { return rpc('delete_shared_budget', { p_budget: budgetId }); },
+        loadSharedBudget: function (budgetId) { return rpc('load_shared_budget', { p_budget: budgetId }); },
+        saveSharedBudget: function (budgetId, data, baseRevision) {
+          return rpc('save_shared_budget', { p_budget: budgetId, p_data: data, p_base_revision: baseRevision });
+        },
         renderAdmin: function () { return loadAdmin(false); }
       };
     })();
@@ -2662,7 +2731,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       // Chart.js is bundled into this page at build time. If it is ever missing,
       // the app keeps working and shows a short note in place of each chart.
       const CHARTS_AVAILABLE = typeof window.Chart === 'function';
-      const APP_VERSION = '6.0.0';
+      const APP_VERSION = '6.1.0';
       const SCHEMA_VERSION = 5;
       const STORAGE_KEY = 'pulsefin_egp_v5';
       // Keys written by earlier versions; read once for migration, never written.
@@ -2954,6 +3023,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         return { type: 'expense', bucket: categoryBucket(category, categories) };
       }
 
+      // Account id of the member who paid (shared budgets), or undefined.
+      function cleanMemberId(v) {
+        return typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) ? v.toLowerCase() : undefined;
+      }
+
       function normalizeState(raw) {
         if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
         if (!Array.isArray(raw.transactions)) return null;
@@ -3011,7 +3085,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             category: category,
             bucket: kind.bucket,
             method: ALLOWED_METHODS.indexOf(t.method) !== -1 ? t.method : 'Card',
-            amount: roundMoney(amount)
+            amount: roundMoney(amount),
+            by: cleanMemberId(t.by)
           });
         });
 
@@ -3114,21 +3189,34 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       }
 
       // =========================================================================
-      // Storage. Each person's budget is saved in their account (Supabase, see
-      // account.js), and a copy is kept in this browser so the app opens fast
-      // and keeps working without a connection. Every change is written to the
-      // browser copy at once and sent to the account shortly after; changes
-      // that could not be sent yet are marked "dirty" and sent later.
+      // Storage and sync. A budget is either the person's own ("personal") or a
+      // shared budget that up to 6 people see and edit. Each is saved in the
+      // account (Supabase, see account.js), with a copy in this browser so the
+      // app opens fast and keeps working without a connection. A change goes to
+      // the browser copy at once and to the account shortly after; changes that
+      // could not be sent yet are marked "dirty" and sent later.
       //
-      // Every save names the account revision it was based on. If another
-      // device saved in between, the server refuses and the person chooses
-      // which copy to keep, so one device never silently overwrites another.
+      // Every save names the revision it was based on. If someone else (another
+      // device, or another member) saved in between, the server refuses; the app
+      // then merges both sets of changes (see mergeValue) and saves the result,
+      // so nobody's change is silently lost.
       // =========================================================================
       const Account = window.PulseFinAccount || null;
       const THEME_HINT_KEY = 'pulsefin_theme';
+      const LAST_WS_PREFIX = 'pulsefin_last_ws:';
+      const BUDGETS_CACHE_PREFIX = 'pulsefin_budgets:';
+      const MAX_SHARED_MEMBERS = 6;
+      // View settings that belong to this device, not to the budget: another
+      // member or device changing them never changes what this page shows.
+      const DEVICE_PREFS = ['theme', 'trackerSubView', 'activeMonth', 'compareMonthA', 'compareMonthB'];
       let currentUserId = null;
+      let currentWs = { kind: 'personal', id: null };
+      let wsToken = 0; // changes whenever another budget is opened
+      let sharing = { budgets: [], invites: [], loaded: false };
+      let notifiedInvites = {};
       let cacheKey = null;
       let baseRevision = 0;
+      let baseStateJson = null; // the budget as last loaded from or saved to the account
       let dirty = false;
       let sessionReady = false;
       let saveTimer = null;
@@ -3140,6 +3228,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       let retryDelay = 0;
       let lastRefreshAt = 0;
       let pendingDeviceCleanup = null;
+      let resolvingConflict = false;
 
       function storageGet(key) {
         try {
@@ -3149,6 +3238,12 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           setStorageProblem('unavailable');
           return null;
         }
+      }
+
+      function storageSet(key, value) {
+        try {
+          window.localStorage.setItem(key, value);
+        } catch (err) { /* not important for these small values */ }
       }
 
       function storageRemove(key) {
@@ -3174,7 +3269,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         return normalizeState(parsed.state && typeof parsed.state === 'object' ? parsed.state : parsed);
       }
 
-      // This person's copy in this browser: { state, baseRevision, dirty } or null.
+      function wsCacheKey(ws) {
+        return STORAGE_KEY + ':' + currentUserId + (ws.kind === 'shared' ? ':shared:' + ws.id : '');
+      }
+
+      // This browser's copy of the open budget: { state, baseRevision, dirty, baseJson } or null.
       function readCache() {
         const raw = storageGet(cacheKey);
         if (!raw) return null;
@@ -3194,14 +3293,22 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           return null;
         }
         const rev = Number(rec.baseRevision);
-        return { state: res.state, baseRevision: Number.isSafeInteger(rev) && rev > 0 ? rev : 0, dirty: rec.dirty === true };
+        return {
+          state: res.state,
+          baseRevision: Number.isSafeInteger(rev) && rev > 0 ? rev : 0,
+          dirty: rec.dirty === true,
+          baseJson: rec.base && typeof rec.base === 'object' ? JSON.stringify(rec.base) : null
+        };
       }
 
       function writeCache() {
         if (!cacheKey) return true;
         const payload = '{"app":"pulsefin-egp","schemaVersion":' + SCHEMA_VERSION +
           ',"userId":' + JSON.stringify(currentUserId) + ',"baseRevision":' + baseRevision + ',"dirty":' + (dirty ? 'true' : 'false') +
-          ',"savedAt":' + JSON.stringify(new Date().toISOString()) + ',"state":' + lastSavedStateJson + '}';
+          ',"savedAt":' + JSON.stringify(new Date().toISOString()) +
+          // The account's copy is kept only while there are unsent changes, for merging.
+          ',"base":' + (dirty && baseStateJson ? baseStateJson : 'null') +
+          ',"state":' + lastSavedStateJson + '}';
         try {
           window.localStorage.setItem(cacheKey, payload);
           if (storageProblem === 'full' || storageProblem === 'unavailable') setStorageProblem(null);
@@ -3211,6 +3318,32 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           setStorageProblem(isQuotaError(err) ? 'full' : 'unavailable');
           return false;
         }
+      }
+
+      // Every key this person has in this browser.
+      function userStorageKeys() {
+        const keys = [];
+        try {
+          for (let i = 0; i < window.localStorage.length; i++) {
+            const k = window.localStorage.key(i);
+            if (k && (k.indexOf(STORAGE_KEY + ':' + currentUserId) === 0 || k === LAST_WS_PREFIX + currentUserId || k === BUDGETS_CACHE_PREFIX + currentUserId)) keys.push(k);
+          }
+        } catch (err) { /* storage unavailable */ }
+        return keys;
+      }
+
+      // Unsent changes in any of this person's budgets on this device.
+      function hasUnsentChanges() {
+        if (dirty) return true;
+        return userStorageKeys().some(function (k) {
+          if (k === cacheKey || k.indexOf(STORAGE_KEY + ':') !== 0) return false;
+          try {
+            const rec = JSON.parse(storageGet(k));
+            return Boolean(rec && rec.dirty === true);
+          } catch (err) {
+            return false;
+          }
+        });
       }
 
       // Data from using the app on this device without an account (the
@@ -3284,6 +3417,105 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         }
       }
 
+      // -------------------------------------------------------------------------
+      // Merging. base = the account's copy this page started from, local = this
+      // page, remote = the account's newer copy. Lists of items with an id (or a
+      // name, for categories) are merged item by item: additions on either side
+      // are kept, a deletion wins over an unchanged item, and an item changed on
+      // both sides is merged field by field (this page wins a field changed on
+      // both sides).
+      // -------------------------------------------------------------------------
+      function stableKey(v) {
+        if (Array.isArray(v)) return '[' + v.map(stableKey).join(',') + ']';
+        if (v && typeof v === 'object') {
+          return '{' + Object.keys(v).sort().filter(function (k) { return v[k] !== undefined; }).map(function (k) {
+            return JSON.stringify(k) + ':' + stableKey(v[k]);
+          }).join(',') + '}';
+        }
+        return JSON.stringify(v === undefined ? null : v);
+      }
+      function same(a, b) { return stableKey(a) === stableKey(b); }
+      function isPlainObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+
+      function idKeyOf(lists) {
+        const keys = ['id', 'name'];
+        for (let i = 0; i < keys.length; i++) {
+          const key = keys[i];
+          const ok = lists.every(function (list) {
+            return list.every(function (x) { return isPlainObject(x) && typeof x[key] === 'string' && x[key] !== ''; });
+          });
+          if (ok) return key;
+        }
+        return null;
+      }
+
+      function mergeById(b, l, r, key) {
+        const index = function (list) {
+          const m = new Map();
+          list.forEach(function (x) { if (!m.has(x[key])) m.set(x[key], x); });
+          return m;
+        };
+        const B = index(b);
+        const L = index(l);
+        const R = index(r);
+        const out = [];
+        const seen = new Set();
+        function take(id) {
+          if (seen.has(id)) return;
+          seen.add(id);
+          const bv = B.get(id);
+          const lv = L.get(id);
+          const rv = R.get(id);
+          let v;
+          if (lv && rv) v = mergeValue(bv, lv, rv);
+          else if (lv) v = bv && same(lv, bv) ? undefined : lv; // deleted elsewhere, unless changed here
+          else if (rv) v = bv && same(rv, bv) ? undefined : rv; // deleted here, unless changed elsewhere
+          if (v !== undefined) out.push(v);
+        }
+        r.forEach(function (x) { take(x[key]); });
+        l.forEach(function (x) { take(x[key]); });
+        return out;
+      }
+
+      function mergeValue(b, l, r) {
+        if (same(l, r)) return l;
+        if (same(l, b)) return r;
+        if (same(r, b)) return l;
+        if (Array.isArray(l) && Array.isArray(r)) {
+          const base = Array.isArray(b) ? b : [];
+          const key = idKeyOf([base, l, r]);
+          return key ? mergeById(base, l, r, key) : l;
+        }
+        if (isPlainObject(l) && isPlainObject(r)) {
+          const base = isPlainObject(b) ? b : {};
+          const out = {};
+          Object.keys(Object.assign({}, l, r)).forEach(function (k) {
+            const v = mergeValue(base[k], l[k], r[k]);
+            if (v !== undefined) out[k] = v;
+          });
+          return out;
+        }
+        return l;
+      }
+
+      function sortByDateDesc(list) {
+        list.sort(function (a, b) { return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); });
+      }
+
+      // Device view settings from `source` (and the remembered theme) onto `target`.
+      function applyDevicePrefs(target, source) {
+        if (source) {
+          DEVICE_PREFS.forEach(function (k) {
+            if (source[k] !== undefined) target[k] = source[k];
+          });
+        }
+        const hint = storageGet(THEME_HINT_KEY);
+        if (hint === 'dark' || hint === 'light') target.theme = hint;
+      }
+
+      // -------------------------------------------------------------------------
+      // Saving
+      // -------------------------------------------------------------------------
       // Saves are batched: many quick changes (typing, dragging a slider) cause
       // one write shortly after the last change, and any pending write is
       // flushed when the page is hidden or closed.
@@ -3318,6 +3550,14 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         }, delay);
       }
 
+      function wsLoad(ws) {
+        return ws.kind === 'shared' ? Account.loadSharedBudget(ws.id) : Account.loadWorkspace();
+      }
+
+      function wsSave(ws, data, revision) {
+        return ws.kind === 'shared' ? Account.saveSharedBudget(ws.id, data, revision) : Account.saveWorkspace(data, revision);
+      }
+
       // Sends unsent changes to the account. Resolves when done (or failed).
       function uploadNow() {
         if (uploadTimer) {
@@ -3326,16 +3566,19 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         }
         if (uploadPromise) return uploadPromise;
         if (saveTimer) flushSave();
-        if (!sessionReady || !dirty || syncPhase === 'conflict' || !Account) {
-          if (sessionReady && !dirty && syncPhase !== 'conflict') setSyncPhase('saved');
+        if (!sessionReady || !dirty || syncPhase === 'conflict' || resolvingConflict || !Account) {
+          if (sessionReady && !dirty && syncPhase !== 'conflict' && !resolvingConflict) setSyncPhase('saved');
           return Promise.resolve();
         }
         const sentJson = lastSavedStateJson;
+        const token = wsToken;
         setSyncPhase('saving');
-        uploadPromise = Account.saveWorkspace(JSON.parse(sentJson), baseRevision).then(function (res) {
+        uploadPromise = wsSave(currentWs, JSON.parse(sentJson), baseRevision).then(function (res) {
           uploadPromise = null;
+          if (token !== wsToken) return; // another budget was opened meanwhile
           if (res.error) return handleSyncError(res.error);
           baseRevision = Number(res.data && res.data.revision) || baseRevision + 1;
+          baseStateJson = sentJson;
           retryDelay = 0;
           if (lastSavedStateJson === sentJson && !saveTimer) dirty = false;
           writeCache();
@@ -3359,6 +3602,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       function handleSyncError(error) {
         const kind = error && error.kind;
         if (kind === 'conflict') return resolveConflict();
+        if (kind === 'not_member') return lostAccess(currentWs);
         if (kind === 'disabled') {
           stopSync();
           Account.showDisabled();
@@ -3390,35 +3634,40 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         uploadTimer = null;
       }
 
-      // Replaces what is on screen with a copy from the account.
-      function adoptState(newState, revision) {
+      // Shows a copy from the account. The device's view settings are kept.
+      function adoptState(remoteState, revision, prefsSource) {
         if (saveTimer) {
           clearTimeout(saveTimer);
           saveTimer = null;
         }
-        state = newState;
+        baseStateJson = JSON.stringify(remoteState);
+        applyDevicePrefs(remoteState, prefsSource);
+        state = remoteState;
         baseRevision = revision;
         dirty = false;
         lastSavedStateJson = JSON.stringify(state);
-        editingTxId = null;
-        editingDebtId = null;
+        if (editingTxId && !state.transactions.some(function (t) { return t.id === editingTxId; })) editingTxId = null;
+        if (editingDebtId && !state.debts.some(function (d) { return d.id === editingDebtId; })) editingDebtId = null;
         writeCache();
         syncInputsFromState();
         renderAll();
         setSyncPhase('saved');
       }
 
-      // Another device saved while this one had unsent changes.
-      let resolvingConflict = false;
+      // Someone else saved while this page had unsent changes: merge.
       async function resolveConflict() {
         if (resolvingConflict) return;
         resolvingConflict = true;
-        setSyncPhase('conflict');
-        const res = await Account.loadWorkspace();
+        const token = wsToken;
+        const ws = currentWs;
+        const res = await wsLoad(ws);
+        if (token !== wsToken) {
+          resolvingConflict = false;
+          return;
+        }
         if (res.error) {
           resolvingConflict = false;
           if (res.error.kind === 'offline') {
-            // Ask again once the connection is back.
             setSyncPhase('offline');
             retryLater();
             return;
@@ -3427,56 +3676,86 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         }
         const remote = res.data;
         if (!remote) {
-          // Nothing in the account any more: send this device's copy as the first save.
+          // Nothing in the account any more: send this page's copy as the first save.
           resolvingConflict = false;
           baseRevision = 0;
-          setSyncPhase('saving');
           return uploadNow();
         }
         const parsed = normalizeState(remote.data);
-        if (parsed && JSON.stringify(parsed.state) === lastSavedStateJson) {
+        const remoteState = parsed ? parsed.state : getEmptyState();
+        const local = JSON.parse(lastSavedStateJson);
+        if (same(remoteState, local)) {
           // Both copies are the same (e.g. two tabs saved the same change).
           resolvingConflict = false;
           baseRevision = remote.revision;
+          baseStateJson = JSON.stringify(remoteState);
           dirty = false;
           writeCache();
           setSyncPhase('saved');
           return;
         }
+        if (baseStateJson) {
+          const merged = normalizeState(mergeValue(JSON.parse(baseStateJson), local, remoteState));
+          if (merged) {
+            resolvingConflict = false;
+            if (saveTimer) flushSave();
+            applyDevicePrefs(merged.state, state);
+            sortByDateDesc(merged.state.transactions);
+            const remoteJson = JSON.stringify(remoteState);
+            state = merged.state;
+            baseRevision = remote.revision;
+            baseStateJson = remoteJson;
+            lastSavedStateJson = JSON.stringify(state);
+            dirty = true;
+            if (editingTxId && !state.transactions.some(function (t) { return t.id === editingTxId; })) editingTxId = null;
+            writeCache();
+            syncInputsFromState();
+            renderAll();
+            showToast(ws.kind === 'shared' ? 'وصلت تغييرات من عضو آخر، ودُمجت مع تغييراتك' : 'دُمجت تغييراتك مع تغييرات حُفظت من جهاز آخر', 'ok');
+            return uploadNow();
+          }
+        }
+        // No copy to merge against (an old device copy): ask which to keep.
+        setSyncPhase('conflict');
         const choice = await askConfirm({
-          title: 'تغيّرت بياناتك من جهاز آخر',
-          message: 'حُفظت نسخة أحدث من بياناتك في حسابك من جهاز أو نافذة أخرى، وفي هذه الصفحة تغييرات لم تُرفع بعد. أي نسخة تريد الاحتفاظ بها؟ يمكنك التراجع بعد الاختيار.',
+          title: 'تغيّرت البيانات من مكان آخر',
+          message: 'حُفظت نسخة أحدث في الحساب من جهاز أو نافذة أخرى، وفي هذه الصفحة تغييرات لم تُرفع بعد. أي نسخة تريد الاحتفاظ بها؟ يمكنك التراجع بعد الاختيار.',
           confirmLabel: 'استخدم النسخة المحفوظة في الحساب',
           extraLabel: 'احتفظ بنسخة هذه الصفحة',
           cancelLabel: 'قرر لاحقاً'
         });
         resolvingConflict = false;
+        if (token !== wsToken) return;
         if (choice === 'confirm') {
           rememberForUndo();
-          adoptState(parsed ? parsed.state : getEmptyState(), remote.revision);
-          showToast('تم تحميل النسخة المحفوظة في حسابك', 'ok', undoAction());
+          adoptState(remoteState, remote.revision, state);
+          showToast('تم تحميل النسخة المحفوظة في الحساب', 'ok', undoAction());
         } else if (choice === 'extra') {
           baseRevision = remote.revision;
-          writeCache();
+          baseStateJson = JSON.stringify(remoteState);
           setSyncPhase('saving');
+          writeCache();
           uploadNow();
         }
         // "Decide later": the status button in the header asks again.
       }
 
-      // When the page comes back into view, pick up changes made elsewhere.
+      // Picks up changes saved elsewhere (another device or member).
       async function refreshFromAccount() {
         if (!sessionReady || !Account) return;
         if (dirty) {
           scheduleUpload(0);
           return;
         }
-        if (uploadPromise || syncPhase === 'conflict' || Date.now() - lastRefreshAt < 15000) return;
+        if (uploadPromise || syncPhase === 'conflict' || resolvingConflict || Date.now() - lastRefreshAt < 5000) return;
         lastRefreshAt = Date.now();
-        const res = await Account.loadWorkspace();
+        refreshSharing();
+        const token = wsToken;
+        const res = await wsLoad(currentWs);
+        if (token !== wsToken) return;
         if (res.error) {
           if (res.error.kind === 'offline') setSyncPhase('offline');
-          else if (res.error.kind === 'disabled' || res.error.kind === 'auth') handleSyncError(res.error);
+          else if (['disabled', 'auth', 'not_member'].indexOf(res.error.kind) !== -1) handleSyncError(res.error);
           return;
         }
         if (dirty || !res.data || res.data.revision === baseRevision) {
@@ -3485,9 +3764,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         }
         const parsed = normalizeState(res.data.data);
         if (!parsed) return;
-        adoptState(parsed.state, res.data.revision);
+        adoptState(parsed.state, res.data.revision, state);
         undoSnapshot = null;
-        showToast('تم تحديث بياناتك بآخر تغييرات من جهاز آخر', 'ok');
+        showToast(currentWs.kind === 'shared' ? 'تم تحديث الميزانية المشتركة بآخر تغييرات الأعضاء' : 'تم تحديث بياناتك بآخر تغييرات من جهاز آخر', 'ok');
       }
 
       const SYNC_TEXTS = {
@@ -3521,7 +3800,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         const texts = {
           unavailable: 'لا يستطيع هذا المتصفح الاحتفاظ بنسخة من بياناتك على الجهاز (ربما لأن التصفح الخاص مفعّل). بياناتك تُحفظ في حسابك ما دام الاتصال متاحاً، لكن أي تغيير يتم دون اتصال سيضيع عند إغلاق الصفحة.',
           full: 'مساحة التخزين في المتصفح ممتلئة، فلم تُحفظ نسخة الجهاز. بياناتك ما زالت تُحفظ في حسابك عند توفر الاتصال. نزّل نسخة احتياطية احتياطاً.',
-          too_large: 'بياناتك أكبر من الحد المسموح بحفظه في الحساب، فلم تُحفظ آخر التغييرات في حسابك. نزّل نسخة احتياطية، ثم احذف معاملات قديمة لا تحتاجها.'
+          too_large: 'البيانات أكبر من الحد المسموح بحفظه في الحساب، فلم تُحفظ آخر التغييرات في الحساب. نزّل نسخة احتياطية، ثم احذف معاملات قديمة لا تحتاجها.'
         };
         if (!kind) {
           el.classList.add('hidden');
@@ -3531,7 +3810,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         el.classList.remove('hidden');
       }
 
-      // Another tab of the app saved: load its data so the two never overwrite each other.
+      // Another tab of the app saved the same budget: load its data so the two never overwrite each other.
       window.addEventListener('storage', function (evt) {
         if (!cacheKey || evt.key !== cacheKey || !evt.newValue || !state) return;
         let rec = null;
@@ -3553,6 +3832,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         lastSavedStateJson = incomingJson;
         baseRevision = Number(rec.baseRevision) || 0;
         dirty = rec.dirty === true;
+        baseStateJson = dirty ? (rec.base && typeof rec.base === 'object' ? JSON.stringify(rec.base) : null) : incomingJson;
         if (!dirty && uploadTimer) {
           clearTimeout(uploadTimer);
           uploadTimer = null;
@@ -3577,9 +3857,13 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         if (dirty) scheduleUpload(0);
         else refreshFromAccount();
       });
+      // While the page is open, check for other members' changes once a minute.
+      setInterval(function () {
+        if (sessionReady && document.visibilityState === 'visible') refreshFromAccount();
+      }, 60000);
 
       // -------------------------------------------------------------------------
-      // Opening an account
+      // Opening a budget
       // -------------------------------------------------------------------------
       function setAdminEnabled(on) {
         adminEnabled = on;
@@ -3593,29 +3877,55 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
       function revealApp() {
         Account.showApp();
+        renderWorkspaceSwitcher();
+        fillPaidBySelect();
         syncInputsFromState();
         showView(activeView, false);
         renderAll();
       }
 
-      async function beginSession(user, account) {
-        currentUserId = user.id;
-        cacheKey = STORAGE_KEY + ':' + user.id;
-        document.getElementById('accountEmailLabel').textContent = user.email || '';
-        setAdminEnabled(Boolean(account && account.is_admin));
-        const cached = readCache();
+      function useCached(cached) {
+        state = cached.state;
+        baseRevision = cached.baseRevision;
+        dirty = cached.dirty;
+        lastSavedStateJson = JSON.stringify(state);
+        baseStateJson = cached.dirty ? cached.baseJson : lastSavedStateJson;
+      }
 
-        Account.showLoading('جارٍ تحميل بياناتك…');
-        const res = await Account.loadWorkspace();
+      async function openWorkspace(ws, opts) {
+        const initial = Boolean(opts && opts.initial);
+        const token = ++wsToken;
+        stopSync();
+        if (saveTimer) {
+          clearTimeout(saveTimer);
+          saveTimer = null;
+        }
+        resolvingConflict = false;
+        retryDelay = 0;
+        lastRefreshAt = 0;
+        currentWs = ws;
+        cacheKey = wsCacheKey(ws);
+        storageSet(LAST_WS_PREFIX + currentUserId, ws.kind === 'shared' ? ws.id : 'personal');
+        undoSnapshot = null;
+        editingTxId = null;
+        editingDebtId = null;
+        const cached = readCache();
+        if (initial) Account.showLoading('جارٍ تحميل بياناتك…');
+        else setSyncPhase('idle');
+
+        const res = await wsLoad(ws);
+        if (token !== wsToken) return;
         if (res.error) {
           if (res.error.kind === 'disabled') return Account.showDisabled();
           if (res.error.kind === 'auth') return Account.sessionExpired();
-          if (!cached) return Account.showConnectionProblem();
+          if (res.error.kind === 'not_member') return lostAccess(ws);
+          if (!cached) {
+            if (initial || ws.kind === 'personal') return Account.showConnectionProblem();
+            showToast('تعذر فتح هذه الميزانية الآن لعدم وجود اتصال.', 'warn');
+            return openWorkspace({ kind: 'personal', id: null }, {});
+          }
           // No connection: open this device's copy and send changes later.
-          state = cached.state;
-          baseRevision = cached.baseRevision;
-          dirty = cached.dirty;
-          lastSavedStateJson = JSON.stringify(state);
+          useCached(cached);
           sessionReady = true;
           revealApp();
           setSyncPhase('offline');
@@ -3628,25 +3938,25 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         sessionReady = true;
         if (remote) {
           const parsed = normalizeState(remote.data);
+          const remoteState = parsed ? parsed.state : getEmptyState();
           if (cached && cached.dirty) {
-            // Changes made here while offline: send them, or ask if the account moved on.
-            state = cached.state;
-            baseRevision = cached.baseRevision;
-            dirty = true;
-            lastSavedStateJson = JSON.stringify(state);
+            // Changes made here while offline: send them (merging if the account moved on).
+            useCached(cached);
             revealApp();
             if (cached.baseRevision === remote.revision) uploadNow();
             else resolveConflict();
           } else {
-            adoptState(parsed ? parsed.state : getEmptyState(), remote.revision);
+            adoptState(remoteState, remote.revision, cached ? cached.state : null);
             revealApp();
           }
-          maybeRemindBackup();
+          if (ws.kind === 'personal') maybeRemindBackup();
           return;
         }
+        if (ws.kind === 'shared') return lostAccess(ws);
 
-        // Nothing saved in the account yet.
+        // Nothing saved in the personal account yet.
         baseRevision = 0;
+        baseStateJson = null;
         if (cached) {
           state = cached.state;
           dirty = true;
@@ -3656,10 +3966,12 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           return;
         }
         state = getEmptyState();
+        applyDevicePrefs(state, null);
         dirty = false;
         lastSavedStateJson = '';
         revealApp();
         setSyncPhase('saved');
+        if (!initial) return;
         const device = findDeviceData();
         if (!device) {
           openWelcome();
@@ -3672,6 +3984,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           confirmLabel: 'نقل البيانات إلى حسابي',
           cancelLabel: 'ابدأ بدونها'
         });
+        if (token !== wsToken) return;
         if (choice === 'confirm') {
           state = device.state;
           pendingDeviceCleanup = device.keys;
@@ -3684,10 +3997,550 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         }
       }
 
+      async function switchWorkspace(ws) {
+        if (ws.kind === currentWs.kind && ws.id === currentWs.id) return;
+        flushSave();
+        if (dirty) await uploadNow();
+        if (dirty) showToast('بعض التغييرات لم تُرفع بعد لعدم وجود اتصال، وستُرفع عند فتح هذه الميزانية مرة أخرى.', 'warn');
+        await openWorkspace(ws, {});
+      }
+
+      // The shared budget was deleted, or this person was removed from it.
+      function lostAccess(ws) {
+        storageRemove(wsCacheKey(ws));
+        sharing.budgets = sharing.budgets.filter(function (b) { return b.id !== ws.id; });
+        renderWorkspaceSwitcher();
+        showToast('لم تعد عضواً في هذه الميزانية المشتركة (ربما حذفها صاحبها أو أزالك منها). فُتحت ميزانيتك الشخصية.', 'warn');
+        refreshSharing();
+        return openWorkspace({ kind: 'personal', id: null }, {});
+      }
+
+      async function beginSession(user, account) {
+        currentUserId = user.id;
+        document.getElementById('accountEmailLabel').textContent = user.email || '';
+        setAdminEnabled(Boolean(account && account.is_admin));
+        Account.showLoading('جارٍ تحميل بياناتك…');
+        await refreshSharing();
+        const last = storageGet(LAST_WS_PREFIX + user.id);
+        let ws = { kind: 'personal', id: null };
+        if (last && last !== 'personal' && sharing.budgets.some(function (b) { return b.id === last; })) ws = { kind: 'shared', id: last };
+        await openWorkspace(ws, { initial: true });
+        notifyInvites();
+      }
+
+      // -------------------------------------------------------------------------
+      // Shared budgets: list, switcher, members, "paid by" and contributions
+      // -------------------------------------------------------------------------
+      function currentBudget() {
+        if (currentWs.kind !== 'shared') return null;
+        return sharing.budgets.find(function (b) { return b.id === currentWs.id; }) || null;
+      }
+
+      let lastMembersRefreshAt = 0;
+
+      function memberLabel(userId) {
+        if (userId === currentUserId) return 'أنت';
+        const b = currentBudget();
+        const m = b && b.members.find(function (x) { return x.user_id === userId; });
+        if (!m) return 'عضو سابق';
+        return String(m.email || '').split('@')[0] || 'عضو';
+      }
+
+      async function refreshSharing() {
+        if (!Account || !currentUserId) return;
+        const results = await Promise.all([Account.listBudgets(), Account.myInvites()]);
+        const list = results[0];
+        const invites = results[1];
+        if (list.error) {
+          if (!sharing.loaded) {
+            // Offline: use the list saved on this device.
+            try {
+              const saved = JSON.parse(storageGet(BUDGETS_CACHE_PREFIX + currentUserId) || '[]');
+              if (Array.isArray(saved)) sharing.budgets = saved;
+            } catch (err) { /* ignore */ }
+          }
+          return;
+        }
+        sharing.budgets = Array.isArray(list.data) ? list.data : [];
+        if (!invites.error) sharing.invites = Array.isArray(invites.data) ? invites.data : [];
+        sharing.loaded = true;
+        storageSet(BUDGETS_CACHE_PREFIX + currentUserId, JSON.stringify(sharing.budgets));
+        renderWorkspaceSwitcher();
+        renderSharingBadge();
+        fillPaidBySelect();
+        renderSharedBanner();
+        if (isSharingDialogOpen()) renderSharingDialog();
+        if (sessionReady && currentWs.kind === 'shared' && !currentBudget()) lostAccess(currentWs);
+        notifyInvites();
+      }
+
+      function notifyInvites() {
+        if (!sessionReady) return;
+        sharing.invites.forEach(function (inv) {
+          if (notifiedInvites[inv.id]) return;
+          notifiedInvites[inv.id] = true;
+          showToast('دعوة للانضمام إلى الميزانية المشتركة "' + inv.budget_name + '"', 'ok', { label: 'عرض', onClick: openSharingDialog });
+        });
+      }
+
+      function renderWorkspaceSwitcher() {
+        const sel = document.getElementById('workspaceSelect');
+        if (!sel) return;
+        sel.textContent = '';
+        const personal = document.createElement('option');
+        personal.value = 'personal';
+        personal.textContent = 'ميزانيتي الشخصية';
+        sel.appendChild(personal);
+        sharing.budgets.forEach(function (b) {
+          const opt = document.createElement('option');
+          opt.value = b.id;
+          opt.textContent = '👥 ' + b.name;
+          sel.appendChild(opt);
+        });
+        sel.value = currentWs.kind === 'shared' ? currentWs.id : 'personal';
+      }
+
+      function renderSharingBadge() {
+        const badge = document.getElementById('sharingBadge');
+        const btn = document.getElementById('openSharingBtn');
+        if (!badge || !btn) return;
+        const n = sharing.invites.length;
+        badge.textContent = String(n);
+        badge.classList.toggle('hidden', n === 0);
+        btn.setAttribute('aria-label', n ? 'المشاركة: ' + n + (n === 1 ? ' دعوة جديدة' : ' دعوات جديدة') : 'المشاركة والميزانيات المشتركة');
+      }
+
+      function fillPaidBySelect() {
+        const wrap = document.getElementById('txPaidByWrap');
+        const sel = document.getElementById('txPaidBy');
+        if (!wrap || !sel) return;
+        const b = currentBudget();
+        wrap.classList.toggle('hidden', !b);
+        if (!b) return;
+        const previous = sel.value;
+        sel.textContent = '';
+        b.members.forEach(function (m) {
+          const opt = document.createElement('option');
+          opt.value = m.user_id;
+          opt.textContent = m.user_id === currentUserId ? 'أنت (' + m.email + ')' : m.email;
+          sel.appendChild(opt);
+        });
+        sel.value = b.members.some(function (m) { return m.user_id === previous; }) ? previous : currentUserId;
+      }
+
+      // Who a new transaction is recorded for (shared budgets only).
+      function paidByForNewTx(fromForm) {
+        if (!currentBudget()) return undefined;
+        const sel = document.getElementById('txPaidBy');
+        return fromForm && sel && sel.value ? sel.value : currentUserId;
+      }
+
+      function renderSharedBanner() {
+        const el = document.getElementById('sharedBanner');
+        if (!el) return;
+        const b = currentBudget();
+        el.classList.toggle('hidden', !b);
+        if (!b || !state) return;
+        document.getElementById('sharedBannerName').textContent = b.name;
+        document.getElementById('sharedBannerMembers').textContent =
+          b.members.length + ' ' + (b.members.length === 1 ? 'عضو' : 'أعضاء') + ': ' + b.members.map(function (m) { return m.email; }).join('، ');
+        const ym = state.activeMonth || 'ALL';
+        document.getElementById('sharedContribTitle').textContent = 'مساهمة كل عضو (' + formatMonthLabel(ym) + ')';
+        const totals = {};
+        const order = b.members.map(function (m) { return m.user_id; });
+        state.transactions.forEach(function (t) {
+          if (ym !== 'ALL' && t.date.slice(0, 7) !== ym) return;
+          const key = t.by ? t.by : '';
+          if (!totals[key]) totals[key] = { expense: 0, income: 0, count: 0 };
+          totals[key][t.type === 'income' ? 'income' : 'expense'] += Number(t.amount) || 0;
+          totals[key].count++;
+          if (order.indexOf(key) === -1) order.push(key);
+        });
+        // Someone new paid for something: fetch the member list again (at most every 15 s).
+        const unknown = order.some(function (key) { return key && !b.members.some(function (m) { return m.user_id === key; }); });
+        if (unknown && Date.now() - lastMembersRefreshAt > 15000) {
+          lastMembersRefreshAt = Date.now();
+          const before = JSON.stringify(b.members);
+          refreshSharing().then(function () {
+            const now = currentBudget();
+            if (now && JSON.stringify(now.members) !== before) renderTrackerAndKpis();
+          });
+        }
+        const allExpense = Object.keys(totals).reduce(function (s, k) { return s + totals[k].expense; }, 0);
+        const grid = document.getElementById('sharedContribGrid');
+        grid.textContent = '';
+        order.forEach(function (key) {
+          const t = totals[key] || { expense: 0, income: 0, count: 0 };
+          if (key === '' && t.count === 0) return;
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-1';
+          const name = document.createElement('p');
+          name.className = 'text-xs font-bold text-white truncate';
+          name.textContent = key === '' ? 'بدون تحديد' : memberLabel(key);
+          const paid = document.createElement('p');
+          paid.className = 'text-[11px] text-slate-300';
+          paid.textContent = 'مصروفات دفعها: ' + formatAmount(t.expense) + (allExpense > 0 ? ' (' + Math.round(t.expense / allExpense * 100) + '%)' : '');
+          const inc = document.createElement('p');
+          inc.className = 'text-[11px] text-emerald-300';
+          inc.textContent = 'دخل أضافه: ' + formatAmount(t.income);
+          card.appendChild(name);
+          card.appendChild(paid);
+          card.appendChild(inc);
+          grid.appendChild(card);
+        });
+      }
+
+      // -------------------------------------------------------------------------
+      // The sharing window
+      // -------------------------------------------------------------------------
+      const SHARE_ERRORS = {
+        offline: 'تعذر الاتصال بالخادم. حاول مرة أخرى.',
+        budget_full: 'الميزانية المشتركة ممتلئة: ' + MAX_SHARED_MEMBERS + ' أشخاص كحد أقصى، بما فيهم الدعوات المنتظرة.',
+        already_member: 'صاحب هذا البريد عضو بالفعل.',
+        already_invited: 'أُرسلت دعوة لهذا البريد من قبل.',
+        invalid_email: 'اكتب بريداً إلكترونياً صحيحاً.',
+        invalid_name: 'اكتب اسماً للميزانية (حتى 60 حرفاً).',
+        limit_reached: 'وصلت إلى الحد الأقصى لعدد الميزانيات المشتركة.',
+        not_owner: 'هذا الإجراء لصاحب الميزانية فقط.',
+        not_member: 'لم تعد عضواً في هذه الميزانية.',
+        email_not_confirmed: 'أكّد بريدك الإلكتروني أولاً، ثم اقبل الدعوة.',
+        not_allowed: 'لم يعد هذا الإجراء متاحاً (ربما أُلغيت الدعوة أو تغيّرت العضوية).',
+        owner_cannot_leave: 'صاحب الميزانية لا يستطيع مغادرتها، لكن يستطيع حذفها.',
+        invalid: 'البيانات غير صالحة.'
+      };
+      function shareError(err) {
+        return SHARE_ERRORS[err && err.kind] || 'تعذر إتمام العملية. حاول مرة أخرى.';
+      }
+
+      function isSharingDialogOpen() {
+        const d = document.getElementById('sharingDialog');
+        return Boolean(d) && !d.classList.contains('hidden');
+      }
+
+      async function openSharingDialog() {
+        renderSharingDialog();
+        if (!isSharingDialogOpen()) openDialog(document.getElementById('sharingDialog'), document.getElementById('sharingCloseBtn'));
+        await refreshSharing();
+      }
+
+      function closeSharingDialog() {
+        closeDialog(document.getElementById('sharingDialog'));
+      }
+
+      function h(tag, cls, text) {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text !== undefined) e.textContent = text;
+        return e;
+      }
+      const BTN_PRIMARY = 'min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition';
+      const BTN_SECONDARY = 'min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition';
+      const BTN_DANGER = 'min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition';
+      const INPUT_CLS = 'min-h-[40px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500';
+      function actionBtn(label, cls, action, id, ariaLabel) {
+        const b = h('button', cls, label);
+        b.type = 'button';
+        b.setAttribute('data-action', action);
+        if (id) b.setAttribute('data-id', id);
+        if (ariaLabel) b.setAttribute('aria-label', ariaLabel);
+        return b;
+      }
+      function section(title) {
+        const s = h('section', 'space-y-3 border-t border-slate-800 pt-4');
+        s.appendChild(h('h3', 'text-sm font-bold text-white', title));
+        return s;
+      }
+
+      function renderSharingDialog() {
+        const body = document.getElementById('sharingDialogBody');
+        if (!body) return;
+        // A background refresh redraws this window: keep what the person was typing.
+        const viewKey = currentWs.kind + ':' + (currentWs.id || '');
+        const kept = {};
+        let focusedId = '';
+        if (body.getAttribute('data-view') === viewKey) {
+          body.querySelectorAll('input[id]').forEach(function (el) {
+            kept[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+          });
+          if (document.activeElement && body.contains(document.activeElement)) focusedId = document.activeElement.id || '';
+        }
+        body.setAttribute('data-view', viewKey);
+        body.textContent = '';
+        body.appendChild(h('p', 'text-xs text-slate-400 leading-relaxed',
+          'في الميزانية المشتركة يرى كل الأعضاء كل معاملاتها وديونها وإعداداتها ويعدّلونها، ويُسجَّل مع كل معاملة من دفعها. ميزانيتك الشخصية تبقى خاصة بك ولا يراها أحد. الحد الأقصى ' + MAX_SHARED_MEMBERS + ' أشخاص في الميزانية الواحدة.'));
+
+        // Invitations waiting for this person.
+        if (sharing.invites.length) {
+          const s = section('دعوات لك');
+          sharing.invites.forEach(function (inv) {
+            const row = h('div', 'flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-500/40 bg-slate-950/60 p-3');
+            const txt = h('div', 'text-xs');
+            txt.appendChild(h('p', 'font-bold text-white', inv.budget_name));
+            txt.appendChild(h('p', 'text-slate-400', 'من: ' + (inv.invited_by || '—')));
+            const btns = h('div', 'flex gap-2');
+            btns.appendChild(actionBtn('قبول', BTN_PRIMARY, 'accept', inv.id, 'قبول دعوة ' + inv.budget_name));
+            btns.appendChild(actionBtn('رفض', BTN_SECONDARY, 'decline', inv.id, 'رفض دعوة ' + inv.budget_name));
+            row.appendChild(txt);
+            row.appendChild(btns);
+            s.appendChild(row);
+          });
+          body.appendChild(s);
+        }
+
+        // The open shared budget.
+        const b = currentBudget();
+        if (b) {
+          const s = section('الميزانية المفتوحة: ' + b.name);
+          const list = h('ul', 'space-y-2');
+          b.members.forEach(function (m) {
+            const li = h('li', 'flex flex-wrap items-center justify-between gap-2 text-xs');
+            const who = h('span', 'text-slate-200 break-all', m.email + (m.user_id === currentUserId ? ' (أنت)' : '') + (m.is_owner ? ' — صاحب الميزانية' : ''));
+            li.appendChild(who);
+            if (b.is_owner && !m.is_owner) li.appendChild(actionBtn('إزالة', BTN_SECONDARY, 'remove', m.user_id, 'إزالة ' + m.email));
+            list.appendChild(li);
+          });
+          s.appendChild(list);
+          if (b.is_owner) {
+            if (b.invites.length) {
+              s.appendChild(h('p', 'text-xs font-semibold text-slate-300', 'دعوات بانتظار القبول'));
+              const inv = h('ul', 'space-y-2');
+              b.invites.forEach(function (i) {
+                const li = h('li', 'flex flex-wrap items-center justify-between gap-2 text-xs');
+                li.appendChild(h('span', 'text-slate-400 break-all', i.email));
+                li.appendChild(actionBtn('إلغاء الدعوة', BTN_SECONDARY, 'cancelInvite', i.id, 'إلغاء دعوة ' + i.email));
+                inv.appendChild(li);
+              });
+              s.appendChild(inv);
+            }
+            if (b.members.length + b.invites.length < MAX_SHARED_MEMBERS) {
+              const form = h('form', 'space-y-2');
+              form.setAttribute('data-form', 'invite');
+              form.noValidate = true;
+              const label = h('label', 'block text-xs font-semibold text-slate-300', 'دعوة شخص بالبريد الإلكتروني');
+              label.htmlFor = 'shareInviteEmail';
+              const row = h('div', 'flex gap-2');
+              const input = h('input', INPUT_CLS);
+              input.id = 'shareInviteEmail';
+              input.type = 'email';
+              input.dir = 'ltr';
+              input.autocomplete = 'off';
+              const send = h('button', BTN_PRIMARY + ' whitespace-nowrap shrink-0', 'إرسال الدعوة');
+              send.type = 'submit';
+              row.appendChild(input);
+              row.appendChild(send);
+              form.appendChild(label);
+              form.appendChild(row);
+              form.appendChild(h('p', 'text-[11px] text-slate-400 leading-relaxed', 'تظهر الدعوة لصاحب هذا البريد عند تسجيل دخوله إلى التطبيق. إن لم يكن لديه حساب، فاطلب منه إنشاء حساب بنفس البريد ثم قبول الدعوة.'));
+              s.appendChild(form);
+            } else {
+              s.appendChild(h('p', 'text-xs text-amber-300', 'الميزانية ممتلئة (' + MAX_SHARED_MEMBERS + ' أشخاص بما فيهم الدعوات المنتظرة).'));
+            }
+            const rename = h('form', 'flex gap-2 items-end');
+            rename.setAttribute('data-form', 'rename');
+            rename.noValidate = true;
+            const rwrap = h('div', 'flex-1 space-y-1');
+            const rlabel = h('label', 'block text-xs font-semibold text-slate-300', 'اسم الميزانية');
+            rlabel.htmlFor = 'shareRenameInput';
+            const rinput = h('input', INPUT_CLS);
+            rinput.id = 'shareRenameInput';
+            rinput.maxLength = 60;
+            rinput.value = b.name;
+            rwrap.appendChild(rlabel);
+            rwrap.appendChild(rinput);
+            const rbtn = h('button', BTN_SECONDARY + ' whitespace-nowrap shrink-0', 'حفظ الاسم');
+            rbtn.type = 'submit';
+            rename.appendChild(rwrap);
+            rename.appendChild(rbtn);
+            s.appendChild(rename);
+            s.appendChild(actionBtn('حذف الميزانية المشتركة لكل الأعضاء', BTN_DANGER, 'deleteBudget', b.id));
+          } else {
+            s.appendChild(actionBtn('مغادرة هذه الميزانية', BTN_DANGER, 'leave', b.id));
+          }
+          body.appendChild(s);
+        }
+
+        // All shared budgets.
+        if (sharing.budgets.length) {
+          const s = section('ميزانياتك المشتركة');
+          sharing.budgets.forEach(function (bb) {
+            const row = h('div', 'flex flex-wrap items-center justify-between gap-2 text-xs');
+            const isOpen = currentWs.kind === 'shared' && currentWs.id === bb.id;
+            row.appendChild(h('span', 'text-slate-200', bb.name + ' — ' + bb.members.length + ' ' + (bb.members.length === 1 ? 'عضو' : 'أعضاء') + (bb.is_owner ? ' (أنت صاحبها)' : '')));
+            if (isOpen) row.appendChild(h('span', 'text-emerald-300 font-semibold', 'مفتوحة الآن'));
+            else row.appendChild(actionBtn('فتح', BTN_SECONDARY, 'open', bb.id, 'فتح ' + bb.name));
+            s.appendChild(row);
+          });
+          if (currentWs.kind === 'shared') s.appendChild(actionBtn('العودة إلى ميزانيتي الشخصية', BTN_SECONDARY, 'openPersonal'));
+          body.appendChild(s);
+        }
+
+        // Create a new one.
+        const c = section('ميزانية مشتركة جديدة');
+        const form = h('form', 'space-y-2');
+        form.setAttribute('data-form', 'create');
+        form.noValidate = true;
+        const label = h('label', 'block text-xs font-semibold text-slate-300', 'اسم الميزانية');
+        label.htmlFor = 'shareCreateName';
+        const input = h('input', INPUT_CLS);
+        input.id = 'shareCreateName';
+        input.maxLength = 60;
+        input.placeholder = 'مثلاً: ميزانية البيت';
+        form.appendChild(label);
+        form.appendChild(input);
+        if (currentWs.kind === 'personal' && state && state.transactions.length > 0 && !state.isSample) {
+          const lab = h('label', 'flex items-start gap-2 text-xs text-slate-300');
+          const cb = h('input', 'mt-0.5 w-4 h-4 accent-emerald-500');
+          cb.type = 'checkbox';
+          cb.id = 'shareCreateCopy';
+          lab.appendChild(cb);
+          lab.appendChild(h('span', '', 'ابدأها بنسخة من ميزانيتي الشخصية (سيراها كل الأعضاء). بدون ذلك تبدأ فارغة.'));
+          form.appendChild(lab);
+        }
+        const create = h('button', BTN_PRIMARY, 'إنشاء الميزانية المشتركة');
+        create.type = 'submit';
+        form.appendChild(create);
+        c.appendChild(form);
+        body.appendChild(c);
+
+        Object.keys(kept).forEach(function (id) {
+          const el = document.getElementById(id);
+          if (!el || !body.contains(el)) return;
+          if (el.type === 'checkbox') el.checked = kept[id]; else el.value = kept[id];
+        });
+        if (focusedId) {
+          const f = document.getElementById(focusedId);
+          if (f && body.contains(f)) f.focus();
+        }
+      }
+
+      async function sharingAction(action, id) {
+        const b = currentBudget();
+        if (action === 'accept') {
+          const res = await Account.acceptInvite(id);
+          if (res.error) return showToast(shareError(res.error), 'warn');
+          await refreshSharing();
+          closeSharingDialog();
+          await switchWorkspace({ kind: 'shared', id: res.data.budget_id });
+          showToast('انضممت إلى الميزانية المشتركة', 'ok');
+        } else if (action === 'decline') {
+          const res = await Account.declineInvite(id);
+          if (res.error) return showToast(shareError(res.error), 'warn');
+          await refreshSharing();
+          renderSharingDialog();
+        } else if (action === 'open' || action === 'openPersonal') {
+          closeSharingDialog();
+          await switchWorkspace(action === 'open' ? { kind: 'shared', id: id } : { kind: 'personal', id: null });
+        } else if (action === 'cancelInvite') {
+          const res = await Account.cancelInvite(id);
+          if (res.error) return showToast(shareError(res.error), 'warn');
+          await refreshSharing();
+        } else if (action === 'remove' && b) {
+          const m = b.members.find(function (x) { return x.user_id === id; });
+          const choice = await askConfirm({
+            title: 'إزالة ' + (m ? m.email : 'العضو') + '؟',
+            message: 'لن يرى هذه الميزانية بعد الآن ولن يستطيع تعديلها. تبقى المعاملات التي أضافها.',
+            confirmLabel: 'إزالة',
+            cancelLabel: 'إلغاء',
+            danger: true
+          });
+          if (choice !== 'confirm') return;
+          const res = await Account.removeMember(b.id, id);
+          if (res.error) return showToast(shareError(res.error), 'warn');
+          await refreshSharing();
+          showToast('تمت إزالة العضو', 'ok');
+        } else if (action === 'leave' && b) {
+          const choice = await askConfirm({
+            title: 'مغادرة "' + b.name + '"؟',
+            message: 'لن ترى هذه الميزانية بعد الآن. يمكن لصاحبها دعوتك مرة أخرى.',
+            confirmLabel: 'مغادرة',
+            cancelLabel: 'إلغاء',
+            danger: true
+          });
+          if (choice !== 'confirm') return;
+          const res = await Account.leaveBudget(b.id);
+          if (res.error) return showToast(shareError(res.error), 'warn');
+          storageRemove(wsCacheKey(currentWs));
+          closeSharingDialog();
+          await refreshSharing();
+          await openWorkspace({ kind: 'personal', id: null }, {});
+          showToast('غادرت الميزانية المشتركة', 'ok');
+        } else if (action === 'deleteBudget' && b) {
+          const choice = await askConfirm({
+            title: 'حذف "' + b.name + '" لكل الأعضاء؟',
+            message: 'ستُحذف هذه الميزانية المشتركة وكل بياناتها نهائياً، ولن يراها أي عضو بعد الآن. ننصح بتنزيل نسخة احتياطية أولاً.',
+            confirmLabel: 'حذف نهائياً',
+            extraLabel: 'تنزيل نسخة احتياطية',
+            cancelLabel: 'إلغاء',
+            danger: true
+          });
+          if (choice === 'extra') return downloadBackup();
+          if (choice !== 'confirm') return;
+          const res = await Account.deleteSharedBudget(b.id);
+          if (res.error) return showToast(shareError(res.error), 'warn');
+          storageRemove(wsCacheKey(currentWs));
+          closeSharingDialog();
+          await refreshSharing();
+          await openWorkspace({ kind: 'personal', id: null }, {});
+          showToast('حُذفت الميزانية المشتركة', 'ok');
+        }
+      }
+
+      async function sharingSubmit(kind, form) {
+        const b = currentBudget();
+        const busy = function (on) { form.querySelectorAll('button, input').forEach(function (el) { el.disabled = on; }); };
+        if (kind === 'invite' && b) {
+          const email = document.getElementById('shareInviteEmail').value.trim();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showToast(SHARE_ERRORS.invalid_email, 'warn');
+          busy(true);
+          const res = await Account.invite(b.id, email);
+          busy(false);
+          if (res.error) return showToast(shareError(res.error), 'warn');
+          const inviteInput = document.getElementById('shareInviteEmail');
+          if (inviteInput) inviteInput.value = '';
+          await refreshSharing();
+          showToast('أُرسلت الدعوة إلى ' + email + '. ستظهر له عند تسجيل دخوله بهذا البريد.', 'ok');
+        } else if (kind === 'rename' && b) {
+          const name = document.getElementById('shareRenameInput').value.trim();
+          if (!name) return showToast(SHARE_ERRORS.invalid_name, 'warn');
+          busy(true);
+          const res = await Account.renameBudget(b.id, name);
+          busy(false);
+          if (res.error) return showToast(shareError(res.error), 'warn');
+          await refreshSharing();
+          showToast('تم تغيير الاسم', 'ok');
+        } else if (kind === 'create') {
+          const name = document.getElementById('shareCreateName').value.trim();
+          if (!name) return showToast(SHARE_ERRORS.invalid_name, 'warn');
+          const copy = document.getElementById('shareCreateCopy');
+          let data;
+          if (copy && copy.checked) {
+            flushSave();
+            data = JSON.parse(lastSavedStateJson || JSON.stringify(state));
+            data.lastBackupAt = '';
+          } else {
+            data = getEmptyState();
+          }
+          data.isSample = false;
+          busy(true);
+          const res = await Account.createSharedBudget(name, data);
+          busy(false);
+          if (res.error) return showToast(shareError(res.error), 'warn');
+          await refreshSharing();
+          await switchWorkspace({ kind: 'shared', id: res.data.id });
+          await openSharingDialog();
+          const invite = document.getElementById('shareInviteEmail');
+          if (invite) invite.focus();
+          showToast('أُنشئت الميزانية المشتركة. ادعُ الأعضاء بالبريد الإلكتروني.', 'ok');
+        }
+      }
+
+      // -------------------------------------------------------------------------
+      // Signing out and deleting the account
+      // -------------------------------------------------------------------------
       async function signOutFlow() {
         flushSave();
         if (dirty) await uploadNow();
-        if (dirty) {
+        if (hasUnsentChanges()) {
           const choice = await askConfirm({
             title: 'تغييرات لم تصل إلى حسابك',
             message: 'بعض تغييراتك الأخيرة محفوظة على هذا الجهاز فقط ولم تُرفع إلى حسابك بعد (لا يوجد اتصال). تسجيل الخروج يحذف نسخة الجهاز، فتضيع هذه التغييرات. نزّل نسخة احتياطية أو انتظر عودة الاتصال.',
@@ -3703,15 +4556,18 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           if (choice !== 'confirm') return;
         }
         stopSync();
-        storageRemove(cacheKey);
+        userStorageKeys().forEach(storageRemove);
         cacheKey = null;
         Account.signOut();
       }
 
       async function deleteAccountFlow() {
+        const owned = sharing.budgets.filter(function (b) { return b.is_owner; });
         const choice = await askConfirm({
           title: 'حذف حسابك نهائياً؟',
-          message: 'سيُحذف حسابك وكل بياناتك المحفوظة فيه من الخادم ومن هذا المتصفح، ولا يمكن استرجاعها. ننصحك بتنزيل نسخة احتياطية أولاً.',
+          message: 'سيُحذف حسابك وكل بياناتك المحفوظة فيه من الخادم ومن هذا المتصفح، ولا يمكن استرجاعها.' +
+            (owned.length ? ' وستُحذف أيضاً ' + (owned.length === 1 ? 'الميزانية المشتركة التي أنشأتها' : owned.length + ' ميزانيات مشتركة أنشأتها') + ' لكل أعضائها.' : '') +
+            ' ننصحك بتنزيل نسخة احتياطية أولاً.',
           confirmLabel: 'حذف الحساب نهائياً',
           extraLabel: 'تنزيل نسخة احتياطية',
           cancelLabel: 'إلغاء',
@@ -3728,7 +4584,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           return;
         }
         stopSync();
-        storageRemove(cacheKey);
+        userStorageKeys().forEach(storageRemove);
         cacheKey = null;
         Account.signOut();
       }
@@ -4622,6 +5478,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       }
 
       function renderTrackerAndKpis() {
+        renderSharedBanner();
         renderAdaptiveStrategyAdvisor();
         renderQuickTemplates();
         populateMonthSelectors();
@@ -4905,7 +5762,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             category: category,
             bucket: kind.bucket,
             method: ALLOWED_METHODS.indexOf(fields.method) !== -1 ? fields.method : 'Card',
-            amount: roundMoney(amount)
+            amount: roundMoney(amount),
+            by: cleanMemberId(fields.by)
           }
         };
       }
@@ -4953,6 +5811,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         }
 
         const editCls = 'bg-slate-950 border border-emerald-500/50 rounded-lg px-2 py-1 text-xs text-white';
+        const sharedNow = Boolean(currentBudget());
         tbody.innerHTML = filtered.map(function (t) {
           const tid = escapeHtml(t.id);
           if (editingTxId === t.id) {
@@ -4992,9 +5851,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           const amtClass = isIncome ? 'text-emerald-400 font-semibold' : 'text-slate-100';
           const sign = isIncome ? '+' : '-';
           const descText = escapeHtml(t.desc);
+          const byText = sharedNow && t.by ? '<span class="block text-[11px] font-normal text-violet-300">بواسطة: ' + escapeHtml(memberLabel(t.by)) + '</span>' : '';
           return '<tr class="hover:bg-slate-950/50 transition">' +
             '<td class="py-2.5 px-3 font-mono text-slate-400 whitespace-nowrap" dir="ltr">' + escapeHtml(t.date) + '</td>' +
-            '<td class="py-2.5 px-3 text-white font-medium">' + descText + '</td>' +
+            '<td class="py-2.5 px-3 text-white font-medium">' + descText + byText + '</td>' +
             '<td class="py-2.5 px-3 text-slate-300">' + escapeHtml(catAr(t.category)) + '</td>' +
             '<td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-800 text-slate-300">' + escapeHtml(bucketAr(t.bucket)) + '</span></td>' +
             '<td class="py-2.5 px-3 text-slate-400">' + escapeHtml(methodAr(t.method)) + '</td>' +
@@ -5028,8 +5888,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             const row = btn.closest('tr');
             const field = function (name) { return row.querySelector('[data-edit-field="' + name + '"]').value; };
             const kind = field('kind');
+            const before = state.transactions.find(function (tx) { return tx.id === id; });
             const result = buildTransaction({
               id: id,
+              by: before ? before.by : undefined,
               type: kind === 'income' ? 'income' : 'expense',
               bucket: kind === 'income' ? 'Income' : kind,
               date: field('date'),
@@ -5803,7 +6665,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         const open = Array.from(document.querySelectorAll('[role="dialog"]')).filter(function (d) {
           return !d.classList.contains('hidden');
         });
-        return open.length ? open[open.length - 1] : null;
+        if (!open.length) return null;
+        // The dialog drawn on top: highest z-index, then the later one in the page.
+        const z = function (d) { return parseInt(getComputedStyle(d).zIndex, 10) || 0; };
+        return open.reduce(function (top, d) { return z(d) >= z(top) ? d : top; });
       }
 
       function openDialog(el, focusEl) {
@@ -6124,7 +6989,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             desc: qt.desc || qt.label,
             category: qt.category,
             method: qt.method,
-            amount: qt.amount
+            amount: qt.amount,
+            by: paidByForNewTx(false)
           });
           if (result.error) {
             showToast(result.error, 'warn');
@@ -6260,6 +7126,23 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           }
         });
         document.getElementById('signOutBtn').addEventListener('click', signOutFlow);
+        document.getElementById('workspaceSelect').addEventListener('change', function (e) {
+          const v = e.target.value;
+          switchWorkspace(v === 'personal' ? { kind: 'personal', id: null } : { kind: 'shared', id: v });
+        });
+        document.getElementById('openSharingBtn').addEventListener('click', openSharingDialog);
+        document.getElementById('sharedBannerManageBtn').addEventListener('click', openSharingDialog);
+        document.getElementById('sharingCloseBtn').addEventListener('click', closeSharingDialog);
+        const sharingBody = document.getElementById('sharingDialogBody');
+        sharingBody.addEventListener('click', function (evt) {
+          const btn = evt.target.closest('button[data-action]');
+          if (btn) sharingAction(btn.getAttribute('data-action'), btn.getAttribute('data-id'));
+        });
+        sharingBody.addEventListener('submit', function (evt) {
+          evt.preventDefault();
+          const form = evt.target.closest('form[data-form]');
+          if (form) sharingSubmit(form.getAttribute('data-form'), form);
+        });
         document.getElementById('deleteAccountBtn').addEventListener('click', deleteAccountFlow);
 
         document.getElementById('activeMonthSelect').addEventListener('change', function (e) {
@@ -6419,7 +7302,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             desc: document.getElementById('txDesc').value,
             category: document.getElementById('txCategory').value,
             method: document.getElementById('txMethod').value,
-            amount: document.getElementById('txAmount').value
+            amount: document.getElementById('txAmount').value,
+            by: paidByForNewTx(true)
           });
           if (result.error) {
             showToast(result.error, 'warn');
@@ -6601,8 +7485,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         // Export, backup and import
         // =========================================================================
         document.getElementById('exportCsvBtn').addEventListener('click', function () {
-          const rows = [['التاريخ', 'النوع', 'البيان', 'الفئة', 'المجموعة', 'وسيلة الدفع', 'المبلغ (ج.م)']];
+          const shared = currentBudget();
+          const rows = [['التاريخ', 'النوع', 'البيان', 'الفئة', 'المجموعة', 'وسيلة الدفع', 'المبلغ (ج.م)'].concat(shared ? ['بواسطة'] : [])];
           state.transactions.forEach(function (t) {
+            const m = shared && t.by ? shared.members.find(function (x) { return x.user_id === t.by; }) : null;
             rows.push([
               sanitizeCsvCell(t.date),
               sanitizeCsvCell(t.type === 'income' ? 'دخل' : 'مصروف'),
@@ -6611,7 +7497,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
               sanitizeCsvCell(bucketAr(t.bucket)),
               sanitizeCsvCell(methodAr(t.method)),
               Number(t.amount) || 0
-            ]);
+            ].concat(shared ? [sanitizeCsvCell(m ? m.email : (t.by ? 'عضو سابق' : ''))] : []));
           });
           const csv = '﻿' + rows.map(function (r) { return r.join(','); }).join('\r\n') + '\r\n';
           downloadFile('pulsefin-transactions-' + todayLocal() + '.csv', 'text/csv;charset=utf-8', csv);
@@ -6793,6 +7679,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
         const resetDialog = document.getElementById('resetDialog');
         document.getElementById('openResetModalBtn').addEventListener('click', function () {
+          const b = currentBudget();
+          document.getElementById('resetDialogScope').textContent = b
+            ? 'سيُحذف من الميزانية المشتركة "' + b.name + '" لكل أعضائها'
+            : 'سيُحذف من حسابك';
           openDialog(resetDialog, document.getElementById('cancelResetBtn'));
         });
         document.getElementById('cancelResetBtn').addEventListener('click', function () {

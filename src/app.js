@@ -4,7 +4,7 @@
       // Chart.js is bundled into this page at build time. If it is ever missing,
       // the app keeps working and shows a short note in place of each chart.
       const CHARTS_AVAILABLE = typeof window.Chart === 'function';
-      const APP_VERSION = '6.0.0';
+      const APP_VERSION = '6.1.0';
       const SCHEMA_VERSION = 5;
       const STORAGE_KEY = 'pulsefin_egp_v5';
       // Keys written by earlier versions; read once for migration, never written.
@@ -296,6 +296,11 @@
         return { type: 'expense', bucket: categoryBucket(category, categories) };
       }
 
+      // Account id of the member who paid (shared budgets), or undefined.
+      function cleanMemberId(v) {
+        return typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) ? v.toLowerCase() : undefined;
+      }
+
       function normalizeState(raw) {
         if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
         if (!Array.isArray(raw.transactions)) return null;
@@ -353,7 +358,8 @@
             category: category,
             bucket: kind.bucket,
             method: ALLOWED_METHODS.indexOf(t.method) !== -1 ? t.method : 'Card',
-            amount: roundMoney(amount)
+            amount: roundMoney(amount),
+            by: cleanMemberId(t.by)
           });
         });
 
@@ -456,21 +462,34 @@
       }
 
       // =========================================================================
-      // Storage. Each person's budget is saved in their account (Supabase, see
-      // account.js), and a copy is kept in this browser so the app opens fast
-      // and keeps working without a connection. Every change is written to the
-      // browser copy at once and sent to the account shortly after; changes
-      // that could not be sent yet are marked "dirty" and sent later.
+      // Storage and sync. A budget is either the person's own ("personal") or a
+      // shared budget that up to 6 people see and edit. Each is saved in the
+      // account (Supabase, see account.js), with a copy in this browser so the
+      // app opens fast and keeps working without a connection. A change goes to
+      // the browser copy at once and to the account shortly after; changes that
+      // could not be sent yet are marked "dirty" and sent later.
       //
-      // Every save names the account revision it was based on. If another
-      // device saved in between, the server refuses and the person chooses
-      // which copy to keep, so one device never silently overwrites another.
+      // Every save names the revision it was based on. If someone else (another
+      // device, or another member) saved in between, the server refuses; the app
+      // then merges both sets of changes (see mergeValue) and saves the result,
+      // so nobody's change is silently lost.
       // =========================================================================
       const Account = window.PulseFinAccount || null;
       const THEME_HINT_KEY = 'pulsefin_theme';
+      const LAST_WS_PREFIX = 'pulsefin_last_ws:';
+      const BUDGETS_CACHE_PREFIX = 'pulsefin_budgets:';
+      const MAX_SHARED_MEMBERS = 6;
+      // View settings that belong to this device, not to the budget: another
+      // member or device changing them never changes what this page shows.
+      const DEVICE_PREFS = ['theme', 'trackerSubView', 'activeMonth', 'compareMonthA', 'compareMonthB'];
       let currentUserId = null;
+      let currentWs = { kind: 'personal', id: null };
+      let wsToken = 0; // changes whenever another budget is opened
+      let sharing = { budgets: [], invites: [], loaded: false };
+      let notifiedInvites = {};
       let cacheKey = null;
       let baseRevision = 0;
+      let baseStateJson = null; // the budget as last loaded from or saved to the account
       let dirty = false;
       let sessionReady = false;
       let saveTimer = null;
@@ -482,6 +501,7 @@
       let retryDelay = 0;
       let lastRefreshAt = 0;
       let pendingDeviceCleanup = null;
+      let resolvingConflict = false;
 
       function storageGet(key) {
         try {
@@ -491,6 +511,12 @@
           setStorageProblem('unavailable');
           return null;
         }
+      }
+
+      function storageSet(key, value) {
+        try {
+          window.localStorage.setItem(key, value);
+        } catch (err) { /* not important for these small values */ }
       }
 
       function storageRemove(key) {
@@ -516,7 +542,11 @@
         return normalizeState(parsed.state && typeof parsed.state === 'object' ? parsed.state : parsed);
       }
 
-      // This person's copy in this browser: { state, baseRevision, dirty } or null.
+      function wsCacheKey(ws) {
+        return STORAGE_KEY + ':' + currentUserId + (ws.kind === 'shared' ? ':shared:' + ws.id : '');
+      }
+
+      // This browser's copy of the open budget: { state, baseRevision, dirty, baseJson } or null.
       function readCache() {
         const raw = storageGet(cacheKey);
         if (!raw) return null;
@@ -536,14 +566,22 @@
           return null;
         }
         const rev = Number(rec.baseRevision);
-        return { state: res.state, baseRevision: Number.isSafeInteger(rev) && rev > 0 ? rev : 0, dirty: rec.dirty === true };
+        return {
+          state: res.state,
+          baseRevision: Number.isSafeInteger(rev) && rev > 0 ? rev : 0,
+          dirty: rec.dirty === true,
+          baseJson: rec.base && typeof rec.base === 'object' ? JSON.stringify(rec.base) : null
+        };
       }
 
       function writeCache() {
         if (!cacheKey) return true;
         const payload = '{"app":"pulsefin-egp","schemaVersion":' + SCHEMA_VERSION +
           ',"userId":' + JSON.stringify(currentUserId) + ',"baseRevision":' + baseRevision + ',"dirty":' + (dirty ? 'true' : 'false') +
-          ',"savedAt":' + JSON.stringify(new Date().toISOString()) + ',"state":' + lastSavedStateJson + '}';
+          ',"savedAt":' + JSON.stringify(new Date().toISOString()) +
+          // The account's copy is kept only while there are unsent changes, for merging.
+          ',"base":' + (dirty && baseStateJson ? baseStateJson : 'null') +
+          ',"state":' + lastSavedStateJson + '}';
         try {
           window.localStorage.setItem(cacheKey, payload);
           if (storageProblem === 'full' || storageProblem === 'unavailable') setStorageProblem(null);
@@ -553,6 +591,32 @@
           setStorageProblem(isQuotaError(err) ? 'full' : 'unavailable');
           return false;
         }
+      }
+
+      // Every key this person has in this browser.
+      function userStorageKeys() {
+        const keys = [];
+        try {
+          for (let i = 0; i < window.localStorage.length; i++) {
+            const k = window.localStorage.key(i);
+            if (k && (k.indexOf(STORAGE_KEY + ':' + currentUserId) === 0 || k === LAST_WS_PREFIX + currentUserId || k === BUDGETS_CACHE_PREFIX + currentUserId)) keys.push(k);
+          }
+        } catch (err) { /* storage unavailable */ }
+        return keys;
+      }
+
+      // Unsent changes in any of this person's budgets on this device.
+      function hasUnsentChanges() {
+        if (dirty) return true;
+        return userStorageKeys().some(function (k) {
+          if (k === cacheKey || k.indexOf(STORAGE_KEY + ':') !== 0) return false;
+          try {
+            const rec = JSON.parse(storageGet(k));
+            return Boolean(rec && rec.dirty === true);
+          } catch (err) {
+            return false;
+          }
+        });
       }
 
       // Data from using the app on this device without an account (the
@@ -626,6 +690,105 @@
         }
       }
 
+      // -------------------------------------------------------------------------
+      // Merging. base = the account's copy this page started from, local = this
+      // page, remote = the account's newer copy. Lists of items with an id (or a
+      // name, for categories) are merged item by item: additions on either side
+      // are kept, a deletion wins over an unchanged item, and an item changed on
+      // both sides is merged field by field (this page wins a field changed on
+      // both sides).
+      // -------------------------------------------------------------------------
+      function stableKey(v) {
+        if (Array.isArray(v)) return '[' + v.map(stableKey).join(',') + ']';
+        if (v && typeof v === 'object') {
+          return '{' + Object.keys(v).sort().filter(function (k) { return v[k] !== undefined; }).map(function (k) {
+            return JSON.stringify(k) + ':' + stableKey(v[k]);
+          }).join(',') + '}';
+        }
+        return JSON.stringify(v === undefined ? null : v);
+      }
+      function same(a, b) { return stableKey(a) === stableKey(b); }
+      function isPlainObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+
+      function idKeyOf(lists) {
+        const keys = ['id', 'name'];
+        for (let i = 0; i < keys.length; i++) {
+          const key = keys[i];
+          const ok = lists.every(function (list) {
+            return list.every(function (x) { return isPlainObject(x) && typeof x[key] === 'string' && x[key] !== ''; });
+          });
+          if (ok) return key;
+        }
+        return null;
+      }
+
+      function mergeById(b, l, r, key) {
+        const index = function (list) {
+          const m = new Map();
+          list.forEach(function (x) { if (!m.has(x[key])) m.set(x[key], x); });
+          return m;
+        };
+        const B = index(b);
+        const L = index(l);
+        const R = index(r);
+        const out = [];
+        const seen = new Set();
+        function take(id) {
+          if (seen.has(id)) return;
+          seen.add(id);
+          const bv = B.get(id);
+          const lv = L.get(id);
+          const rv = R.get(id);
+          let v;
+          if (lv && rv) v = mergeValue(bv, lv, rv);
+          else if (lv) v = bv && same(lv, bv) ? undefined : lv; // deleted elsewhere, unless changed here
+          else if (rv) v = bv && same(rv, bv) ? undefined : rv; // deleted here, unless changed elsewhere
+          if (v !== undefined) out.push(v);
+        }
+        r.forEach(function (x) { take(x[key]); });
+        l.forEach(function (x) { take(x[key]); });
+        return out;
+      }
+
+      function mergeValue(b, l, r) {
+        if (same(l, r)) return l;
+        if (same(l, b)) return r;
+        if (same(r, b)) return l;
+        if (Array.isArray(l) && Array.isArray(r)) {
+          const base = Array.isArray(b) ? b : [];
+          const key = idKeyOf([base, l, r]);
+          return key ? mergeById(base, l, r, key) : l;
+        }
+        if (isPlainObject(l) && isPlainObject(r)) {
+          const base = isPlainObject(b) ? b : {};
+          const out = {};
+          Object.keys(Object.assign({}, l, r)).forEach(function (k) {
+            const v = mergeValue(base[k], l[k], r[k]);
+            if (v !== undefined) out[k] = v;
+          });
+          return out;
+        }
+        return l;
+      }
+
+      function sortByDateDesc(list) {
+        list.sort(function (a, b) { return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); });
+      }
+
+      // Device view settings from `source` (and the remembered theme) onto `target`.
+      function applyDevicePrefs(target, source) {
+        if (source) {
+          DEVICE_PREFS.forEach(function (k) {
+            if (source[k] !== undefined) target[k] = source[k];
+          });
+        }
+        const hint = storageGet(THEME_HINT_KEY);
+        if (hint === 'dark' || hint === 'light') target.theme = hint;
+      }
+
+      // -------------------------------------------------------------------------
+      // Saving
+      // -------------------------------------------------------------------------
       // Saves are batched: many quick changes (typing, dragging a slider) cause
       // one write shortly after the last change, and any pending write is
       // flushed when the page is hidden or closed.
@@ -660,6 +823,14 @@
         }, delay);
       }
 
+      function wsLoad(ws) {
+        return ws.kind === 'shared' ? Account.loadSharedBudget(ws.id) : Account.loadWorkspace();
+      }
+
+      function wsSave(ws, data, revision) {
+        return ws.kind === 'shared' ? Account.saveSharedBudget(ws.id, data, revision) : Account.saveWorkspace(data, revision);
+      }
+
       // Sends unsent changes to the account. Resolves when done (or failed).
       function uploadNow() {
         if (uploadTimer) {
@@ -668,16 +839,19 @@
         }
         if (uploadPromise) return uploadPromise;
         if (saveTimer) flushSave();
-        if (!sessionReady || !dirty || syncPhase === 'conflict' || !Account) {
-          if (sessionReady && !dirty && syncPhase !== 'conflict') setSyncPhase('saved');
+        if (!sessionReady || !dirty || syncPhase === 'conflict' || resolvingConflict || !Account) {
+          if (sessionReady && !dirty && syncPhase !== 'conflict' && !resolvingConflict) setSyncPhase('saved');
           return Promise.resolve();
         }
         const sentJson = lastSavedStateJson;
+        const token = wsToken;
         setSyncPhase('saving');
-        uploadPromise = Account.saveWorkspace(JSON.parse(sentJson), baseRevision).then(function (res) {
+        uploadPromise = wsSave(currentWs, JSON.parse(sentJson), baseRevision).then(function (res) {
           uploadPromise = null;
+          if (token !== wsToken) return; // another budget was opened meanwhile
           if (res.error) return handleSyncError(res.error);
           baseRevision = Number(res.data && res.data.revision) || baseRevision + 1;
+          baseStateJson = sentJson;
           retryDelay = 0;
           if (lastSavedStateJson === sentJson && !saveTimer) dirty = false;
           writeCache();
@@ -701,6 +875,7 @@
       function handleSyncError(error) {
         const kind = error && error.kind;
         if (kind === 'conflict') return resolveConflict();
+        if (kind === 'not_member') return lostAccess(currentWs);
         if (kind === 'disabled') {
           stopSync();
           Account.showDisabled();
@@ -732,35 +907,40 @@
         uploadTimer = null;
       }
 
-      // Replaces what is on screen with a copy from the account.
-      function adoptState(newState, revision) {
+      // Shows a copy from the account. The device's view settings are kept.
+      function adoptState(remoteState, revision, prefsSource) {
         if (saveTimer) {
           clearTimeout(saveTimer);
           saveTimer = null;
         }
-        state = newState;
+        baseStateJson = JSON.stringify(remoteState);
+        applyDevicePrefs(remoteState, prefsSource);
+        state = remoteState;
         baseRevision = revision;
         dirty = false;
         lastSavedStateJson = JSON.stringify(state);
-        editingTxId = null;
-        editingDebtId = null;
+        if (editingTxId && !state.transactions.some(function (t) { return t.id === editingTxId; })) editingTxId = null;
+        if (editingDebtId && !state.debts.some(function (d) { return d.id === editingDebtId; })) editingDebtId = null;
         writeCache();
         syncInputsFromState();
         renderAll();
         setSyncPhase('saved');
       }
 
-      // Another device saved while this one had unsent changes.
-      let resolvingConflict = false;
+      // Someone else saved while this page had unsent changes: merge.
       async function resolveConflict() {
         if (resolvingConflict) return;
         resolvingConflict = true;
-        setSyncPhase('conflict');
-        const res = await Account.loadWorkspace();
+        const token = wsToken;
+        const ws = currentWs;
+        const res = await wsLoad(ws);
+        if (token !== wsToken) {
+          resolvingConflict = false;
+          return;
+        }
         if (res.error) {
           resolvingConflict = false;
           if (res.error.kind === 'offline') {
-            // Ask again once the connection is back.
             setSyncPhase('offline');
             retryLater();
             return;
@@ -769,56 +949,86 @@
         }
         const remote = res.data;
         if (!remote) {
-          // Nothing in the account any more: send this device's copy as the first save.
+          // Nothing in the account any more: send this page's copy as the first save.
           resolvingConflict = false;
           baseRevision = 0;
-          setSyncPhase('saving');
           return uploadNow();
         }
         const parsed = normalizeState(remote.data);
-        if (parsed && JSON.stringify(parsed.state) === lastSavedStateJson) {
+        const remoteState = parsed ? parsed.state : getEmptyState();
+        const local = JSON.parse(lastSavedStateJson);
+        if (same(remoteState, local)) {
           // Both copies are the same (e.g. two tabs saved the same change).
           resolvingConflict = false;
           baseRevision = remote.revision;
+          baseStateJson = JSON.stringify(remoteState);
           dirty = false;
           writeCache();
           setSyncPhase('saved');
           return;
         }
+        if (baseStateJson) {
+          const merged = normalizeState(mergeValue(JSON.parse(baseStateJson), local, remoteState));
+          if (merged) {
+            resolvingConflict = false;
+            if (saveTimer) flushSave();
+            applyDevicePrefs(merged.state, state);
+            sortByDateDesc(merged.state.transactions);
+            const remoteJson = JSON.stringify(remoteState);
+            state = merged.state;
+            baseRevision = remote.revision;
+            baseStateJson = remoteJson;
+            lastSavedStateJson = JSON.stringify(state);
+            dirty = true;
+            if (editingTxId && !state.transactions.some(function (t) { return t.id === editingTxId; })) editingTxId = null;
+            writeCache();
+            syncInputsFromState();
+            renderAll();
+            showToast(ws.kind === 'shared' ? 'وصلت تغييرات من عضو آخر، ودُمجت مع تغييراتك' : 'دُمجت تغييراتك مع تغييرات حُفظت من جهاز آخر', 'ok');
+            return uploadNow();
+          }
+        }
+        // No copy to merge against (an old device copy): ask which to keep.
+        setSyncPhase('conflict');
         const choice = await askConfirm({
-          title: 'تغيّرت بياناتك من جهاز آخر',
-          message: 'حُفظت نسخة أحدث من بياناتك في حسابك من جهاز أو نافذة أخرى، وفي هذه الصفحة تغييرات لم تُرفع بعد. أي نسخة تريد الاحتفاظ بها؟ يمكنك التراجع بعد الاختيار.',
+          title: 'تغيّرت البيانات من مكان آخر',
+          message: 'حُفظت نسخة أحدث في الحساب من جهاز أو نافذة أخرى، وفي هذه الصفحة تغييرات لم تُرفع بعد. أي نسخة تريد الاحتفاظ بها؟ يمكنك التراجع بعد الاختيار.',
           confirmLabel: 'استخدم النسخة المحفوظة في الحساب',
           extraLabel: 'احتفظ بنسخة هذه الصفحة',
           cancelLabel: 'قرر لاحقاً'
         });
         resolvingConflict = false;
+        if (token !== wsToken) return;
         if (choice === 'confirm') {
           rememberForUndo();
-          adoptState(parsed ? parsed.state : getEmptyState(), remote.revision);
-          showToast('تم تحميل النسخة المحفوظة في حسابك', 'ok', undoAction());
+          adoptState(remoteState, remote.revision, state);
+          showToast('تم تحميل النسخة المحفوظة في الحساب', 'ok', undoAction());
         } else if (choice === 'extra') {
           baseRevision = remote.revision;
-          writeCache();
+          baseStateJson = JSON.stringify(remoteState);
           setSyncPhase('saving');
+          writeCache();
           uploadNow();
         }
         // "Decide later": the status button in the header asks again.
       }
 
-      // When the page comes back into view, pick up changes made elsewhere.
+      // Picks up changes saved elsewhere (another device or member).
       async function refreshFromAccount() {
         if (!sessionReady || !Account) return;
         if (dirty) {
           scheduleUpload(0);
           return;
         }
-        if (uploadPromise || syncPhase === 'conflict' || Date.now() - lastRefreshAt < 15000) return;
+        if (uploadPromise || syncPhase === 'conflict' || resolvingConflict || Date.now() - lastRefreshAt < 5000) return;
         lastRefreshAt = Date.now();
-        const res = await Account.loadWorkspace();
+        refreshSharing();
+        const token = wsToken;
+        const res = await wsLoad(currentWs);
+        if (token !== wsToken) return;
         if (res.error) {
           if (res.error.kind === 'offline') setSyncPhase('offline');
-          else if (res.error.kind === 'disabled' || res.error.kind === 'auth') handleSyncError(res.error);
+          else if (['disabled', 'auth', 'not_member'].indexOf(res.error.kind) !== -1) handleSyncError(res.error);
           return;
         }
         if (dirty || !res.data || res.data.revision === baseRevision) {
@@ -827,9 +1037,9 @@
         }
         const parsed = normalizeState(res.data.data);
         if (!parsed) return;
-        adoptState(parsed.state, res.data.revision);
+        adoptState(parsed.state, res.data.revision, state);
         undoSnapshot = null;
-        showToast('تم تحديث بياناتك بآخر تغييرات من جهاز آخر', 'ok');
+        showToast(currentWs.kind === 'shared' ? 'تم تحديث الميزانية المشتركة بآخر تغييرات الأعضاء' : 'تم تحديث بياناتك بآخر تغييرات من جهاز آخر', 'ok');
       }
 
       const SYNC_TEXTS = {
@@ -863,7 +1073,7 @@
         const texts = {
           unavailable: 'لا يستطيع هذا المتصفح الاحتفاظ بنسخة من بياناتك على الجهاز (ربما لأن التصفح الخاص مفعّل). بياناتك تُحفظ في حسابك ما دام الاتصال متاحاً، لكن أي تغيير يتم دون اتصال سيضيع عند إغلاق الصفحة.',
           full: 'مساحة التخزين في المتصفح ممتلئة، فلم تُحفظ نسخة الجهاز. بياناتك ما زالت تُحفظ في حسابك عند توفر الاتصال. نزّل نسخة احتياطية احتياطاً.',
-          too_large: 'بياناتك أكبر من الحد المسموح بحفظه في الحساب، فلم تُحفظ آخر التغييرات في حسابك. نزّل نسخة احتياطية، ثم احذف معاملات قديمة لا تحتاجها.'
+          too_large: 'البيانات أكبر من الحد المسموح بحفظه في الحساب، فلم تُحفظ آخر التغييرات في الحساب. نزّل نسخة احتياطية، ثم احذف معاملات قديمة لا تحتاجها.'
         };
         if (!kind) {
           el.classList.add('hidden');
@@ -873,7 +1083,7 @@
         el.classList.remove('hidden');
       }
 
-      // Another tab of the app saved: load its data so the two never overwrite each other.
+      // Another tab of the app saved the same budget: load its data so the two never overwrite each other.
       window.addEventListener('storage', function (evt) {
         if (!cacheKey || evt.key !== cacheKey || !evt.newValue || !state) return;
         let rec = null;
@@ -895,6 +1105,7 @@
         lastSavedStateJson = incomingJson;
         baseRevision = Number(rec.baseRevision) || 0;
         dirty = rec.dirty === true;
+        baseStateJson = dirty ? (rec.base && typeof rec.base === 'object' ? JSON.stringify(rec.base) : null) : incomingJson;
         if (!dirty && uploadTimer) {
           clearTimeout(uploadTimer);
           uploadTimer = null;
@@ -919,9 +1130,13 @@
         if (dirty) scheduleUpload(0);
         else refreshFromAccount();
       });
+      // While the page is open, check for other members' changes once a minute.
+      setInterval(function () {
+        if (sessionReady && document.visibilityState === 'visible') refreshFromAccount();
+      }, 60000);
 
       // -------------------------------------------------------------------------
-      // Opening an account
+      // Opening a budget
       // -------------------------------------------------------------------------
       function setAdminEnabled(on) {
         adminEnabled = on;
@@ -935,29 +1150,55 @@
 
       function revealApp() {
         Account.showApp();
+        renderWorkspaceSwitcher();
+        fillPaidBySelect();
         syncInputsFromState();
         showView(activeView, false);
         renderAll();
       }
 
-      async function beginSession(user, account) {
-        currentUserId = user.id;
-        cacheKey = STORAGE_KEY + ':' + user.id;
-        document.getElementById('accountEmailLabel').textContent = user.email || '';
-        setAdminEnabled(Boolean(account && account.is_admin));
-        const cached = readCache();
+      function useCached(cached) {
+        state = cached.state;
+        baseRevision = cached.baseRevision;
+        dirty = cached.dirty;
+        lastSavedStateJson = JSON.stringify(state);
+        baseStateJson = cached.dirty ? cached.baseJson : lastSavedStateJson;
+      }
 
-        Account.showLoading('جارٍ تحميل بياناتك…');
-        const res = await Account.loadWorkspace();
+      async function openWorkspace(ws, opts) {
+        const initial = Boolean(opts && opts.initial);
+        const token = ++wsToken;
+        stopSync();
+        if (saveTimer) {
+          clearTimeout(saveTimer);
+          saveTimer = null;
+        }
+        resolvingConflict = false;
+        retryDelay = 0;
+        lastRefreshAt = 0;
+        currentWs = ws;
+        cacheKey = wsCacheKey(ws);
+        storageSet(LAST_WS_PREFIX + currentUserId, ws.kind === 'shared' ? ws.id : 'personal');
+        undoSnapshot = null;
+        editingTxId = null;
+        editingDebtId = null;
+        const cached = readCache();
+        if (initial) Account.showLoading('جارٍ تحميل بياناتك…');
+        else setSyncPhase('idle');
+
+        const res = await wsLoad(ws);
+        if (token !== wsToken) return;
         if (res.error) {
           if (res.error.kind === 'disabled') return Account.showDisabled();
           if (res.error.kind === 'auth') return Account.sessionExpired();
-          if (!cached) return Account.showConnectionProblem();
+          if (res.error.kind === 'not_member') return lostAccess(ws);
+          if (!cached) {
+            if (initial || ws.kind === 'personal') return Account.showConnectionProblem();
+            showToast('تعذر فتح هذه الميزانية الآن لعدم وجود اتصال.', 'warn');
+            return openWorkspace({ kind: 'personal', id: null }, {});
+          }
           // No connection: open this device's copy and send changes later.
-          state = cached.state;
-          baseRevision = cached.baseRevision;
-          dirty = cached.dirty;
-          lastSavedStateJson = JSON.stringify(state);
+          useCached(cached);
           sessionReady = true;
           revealApp();
           setSyncPhase('offline');
@@ -970,25 +1211,25 @@
         sessionReady = true;
         if (remote) {
           const parsed = normalizeState(remote.data);
+          const remoteState = parsed ? parsed.state : getEmptyState();
           if (cached && cached.dirty) {
-            // Changes made here while offline: send them, or ask if the account moved on.
-            state = cached.state;
-            baseRevision = cached.baseRevision;
-            dirty = true;
-            lastSavedStateJson = JSON.stringify(state);
+            // Changes made here while offline: send them (merging if the account moved on).
+            useCached(cached);
             revealApp();
             if (cached.baseRevision === remote.revision) uploadNow();
             else resolveConflict();
           } else {
-            adoptState(parsed ? parsed.state : getEmptyState(), remote.revision);
+            adoptState(remoteState, remote.revision, cached ? cached.state : null);
             revealApp();
           }
-          maybeRemindBackup();
+          if (ws.kind === 'personal') maybeRemindBackup();
           return;
         }
+        if (ws.kind === 'shared') return lostAccess(ws);
 
-        // Nothing saved in the account yet.
+        // Nothing saved in the personal account yet.
         baseRevision = 0;
+        baseStateJson = null;
         if (cached) {
           state = cached.state;
           dirty = true;
@@ -998,10 +1239,12 @@
           return;
         }
         state = getEmptyState();
+        applyDevicePrefs(state, null);
         dirty = false;
         lastSavedStateJson = '';
         revealApp();
         setSyncPhase('saved');
+        if (!initial) return;
         const device = findDeviceData();
         if (!device) {
           openWelcome();
@@ -1014,6 +1257,7 @@
           confirmLabel: 'نقل البيانات إلى حسابي',
           cancelLabel: 'ابدأ بدونها'
         });
+        if (token !== wsToken) return;
         if (choice === 'confirm') {
           state = device.state;
           pendingDeviceCleanup = device.keys;
@@ -1026,10 +1270,550 @@
         }
       }
 
+      async function switchWorkspace(ws) {
+        if (ws.kind === currentWs.kind && ws.id === currentWs.id) return;
+        flushSave();
+        if (dirty) await uploadNow();
+        if (dirty) showToast('بعض التغييرات لم تُرفع بعد لعدم وجود اتصال، وستُرفع عند فتح هذه الميزانية مرة أخرى.', 'warn');
+        await openWorkspace(ws, {});
+      }
+
+      // The shared budget was deleted, or this person was removed from it.
+      function lostAccess(ws) {
+        storageRemove(wsCacheKey(ws));
+        sharing.budgets = sharing.budgets.filter(function (b) { return b.id !== ws.id; });
+        renderWorkspaceSwitcher();
+        showToast('لم تعد عضواً في هذه الميزانية المشتركة (ربما حذفها صاحبها أو أزالك منها). فُتحت ميزانيتك الشخصية.', 'warn');
+        refreshSharing();
+        return openWorkspace({ kind: 'personal', id: null }, {});
+      }
+
+      async function beginSession(user, account) {
+        currentUserId = user.id;
+        document.getElementById('accountEmailLabel').textContent = user.email || '';
+        setAdminEnabled(Boolean(account && account.is_admin));
+        Account.showLoading('جارٍ تحميل بياناتك…');
+        await refreshSharing();
+        const last = storageGet(LAST_WS_PREFIX + user.id);
+        let ws = { kind: 'personal', id: null };
+        if (last && last !== 'personal' && sharing.budgets.some(function (b) { return b.id === last; })) ws = { kind: 'shared', id: last };
+        await openWorkspace(ws, { initial: true });
+        notifyInvites();
+      }
+
+      // -------------------------------------------------------------------------
+      // Shared budgets: list, switcher, members, "paid by" and contributions
+      // -------------------------------------------------------------------------
+      function currentBudget() {
+        if (currentWs.kind !== 'shared') return null;
+        return sharing.budgets.find(function (b) { return b.id === currentWs.id; }) || null;
+      }
+
+      let lastMembersRefreshAt = 0;
+
+      function memberLabel(userId) {
+        if (userId === currentUserId) return 'أنت';
+        const b = currentBudget();
+        const m = b && b.members.find(function (x) { return x.user_id === userId; });
+        if (!m) return 'عضو سابق';
+        return String(m.email || '').split('@')[0] || 'عضو';
+      }
+
+      async function refreshSharing() {
+        if (!Account || !currentUserId) return;
+        const results = await Promise.all([Account.listBudgets(), Account.myInvites()]);
+        const list = results[0];
+        const invites = results[1];
+        if (list.error) {
+          if (!sharing.loaded) {
+            // Offline: use the list saved on this device.
+            try {
+              const saved = JSON.parse(storageGet(BUDGETS_CACHE_PREFIX + currentUserId) || '[]');
+              if (Array.isArray(saved)) sharing.budgets = saved;
+            } catch (err) { /* ignore */ }
+          }
+          return;
+        }
+        sharing.budgets = Array.isArray(list.data) ? list.data : [];
+        if (!invites.error) sharing.invites = Array.isArray(invites.data) ? invites.data : [];
+        sharing.loaded = true;
+        storageSet(BUDGETS_CACHE_PREFIX + currentUserId, JSON.stringify(sharing.budgets));
+        renderWorkspaceSwitcher();
+        renderSharingBadge();
+        fillPaidBySelect();
+        renderSharedBanner();
+        if (isSharingDialogOpen()) renderSharingDialog();
+        if (sessionReady && currentWs.kind === 'shared' && !currentBudget()) lostAccess(currentWs);
+        notifyInvites();
+      }
+
+      function notifyInvites() {
+        if (!sessionReady) return;
+        sharing.invites.forEach(function (inv) {
+          if (notifiedInvites[inv.id]) return;
+          notifiedInvites[inv.id] = true;
+          showToast('دعوة للانضمام إلى الميزانية المشتركة "' + inv.budget_name + '"', 'ok', { label: 'عرض', onClick: openSharingDialog });
+        });
+      }
+
+      function renderWorkspaceSwitcher() {
+        const sel = document.getElementById('workspaceSelect');
+        if (!sel) return;
+        sel.textContent = '';
+        const personal = document.createElement('option');
+        personal.value = 'personal';
+        personal.textContent = 'ميزانيتي الشخصية';
+        sel.appendChild(personal);
+        sharing.budgets.forEach(function (b) {
+          const opt = document.createElement('option');
+          opt.value = b.id;
+          opt.textContent = '👥 ' + b.name;
+          sel.appendChild(opt);
+        });
+        sel.value = currentWs.kind === 'shared' ? currentWs.id : 'personal';
+      }
+
+      function renderSharingBadge() {
+        const badge = document.getElementById('sharingBadge');
+        const btn = document.getElementById('openSharingBtn');
+        if (!badge || !btn) return;
+        const n = sharing.invites.length;
+        badge.textContent = String(n);
+        badge.classList.toggle('hidden', n === 0);
+        btn.setAttribute('aria-label', n ? 'المشاركة: ' + n + (n === 1 ? ' دعوة جديدة' : ' دعوات جديدة') : 'المشاركة والميزانيات المشتركة');
+      }
+
+      function fillPaidBySelect() {
+        const wrap = document.getElementById('txPaidByWrap');
+        const sel = document.getElementById('txPaidBy');
+        if (!wrap || !sel) return;
+        const b = currentBudget();
+        wrap.classList.toggle('hidden', !b);
+        if (!b) return;
+        const previous = sel.value;
+        sel.textContent = '';
+        b.members.forEach(function (m) {
+          const opt = document.createElement('option');
+          opt.value = m.user_id;
+          opt.textContent = m.user_id === currentUserId ? 'أنت (' + m.email + ')' : m.email;
+          sel.appendChild(opt);
+        });
+        sel.value = b.members.some(function (m) { return m.user_id === previous; }) ? previous : currentUserId;
+      }
+
+      // Who a new transaction is recorded for (shared budgets only).
+      function paidByForNewTx(fromForm) {
+        if (!currentBudget()) return undefined;
+        const sel = document.getElementById('txPaidBy');
+        return fromForm && sel && sel.value ? sel.value : currentUserId;
+      }
+
+      function renderSharedBanner() {
+        const el = document.getElementById('sharedBanner');
+        if (!el) return;
+        const b = currentBudget();
+        el.classList.toggle('hidden', !b);
+        if (!b || !state) return;
+        document.getElementById('sharedBannerName').textContent = b.name;
+        document.getElementById('sharedBannerMembers').textContent =
+          b.members.length + ' ' + (b.members.length === 1 ? 'عضو' : 'أعضاء') + ': ' + b.members.map(function (m) { return m.email; }).join('، ');
+        const ym = state.activeMonth || 'ALL';
+        document.getElementById('sharedContribTitle').textContent = 'مساهمة كل عضو (' + formatMonthLabel(ym) + ')';
+        const totals = {};
+        const order = b.members.map(function (m) { return m.user_id; });
+        state.transactions.forEach(function (t) {
+          if (ym !== 'ALL' && t.date.slice(0, 7) !== ym) return;
+          const key = t.by ? t.by : '';
+          if (!totals[key]) totals[key] = { expense: 0, income: 0, count: 0 };
+          totals[key][t.type === 'income' ? 'income' : 'expense'] += Number(t.amount) || 0;
+          totals[key].count++;
+          if (order.indexOf(key) === -1) order.push(key);
+        });
+        // Someone new paid for something: fetch the member list again (at most every 15 s).
+        const unknown = order.some(function (key) { return key && !b.members.some(function (m) { return m.user_id === key; }); });
+        if (unknown && Date.now() - lastMembersRefreshAt > 15000) {
+          lastMembersRefreshAt = Date.now();
+          const before = JSON.stringify(b.members);
+          refreshSharing().then(function () {
+            const now = currentBudget();
+            if (now && JSON.stringify(now.members) !== before) renderTrackerAndKpis();
+          });
+        }
+        const allExpense = Object.keys(totals).reduce(function (s, k) { return s + totals[k].expense; }, 0);
+        const grid = document.getElementById('sharedContribGrid');
+        grid.textContent = '';
+        order.forEach(function (key) {
+          const t = totals[key] || { expense: 0, income: 0, count: 0 };
+          if (key === '' && t.count === 0) return;
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-1';
+          const name = document.createElement('p');
+          name.className = 'text-xs font-bold text-white truncate';
+          name.textContent = key === '' ? 'بدون تحديد' : memberLabel(key);
+          const paid = document.createElement('p');
+          paid.className = 'text-[11px] text-slate-300';
+          paid.textContent = 'مصروفات دفعها: ' + formatAmount(t.expense) + (allExpense > 0 ? ' (' + Math.round(t.expense / allExpense * 100) + '%)' : '');
+          const inc = document.createElement('p');
+          inc.className = 'text-[11px] text-emerald-300';
+          inc.textContent = 'دخل أضافه: ' + formatAmount(t.income);
+          card.appendChild(name);
+          card.appendChild(paid);
+          card.appendChild(inc);
+          grid.appendChild(card);
+        });
+      }
+
+      // -------------------------------------------------------------------------
+      // The sharing window
+      // -------------------------------------------------------------------------
+      const SHARE_ERRORS = {
+        offline: 'تعذر الاتصال بالخادم. حاول مرة أخرى.',
+        budget_full: 'الميزانية المشتركة ممتلئة: ' + MAX_SHARED_MEMBERS + ' أشخاص كحد أقصى، بما فيهم الدعوات المنتظرة.',
+        already_member: 'صاحب هذا البريد عضو بالفعل.',
+        already_invited: 'أُرسلت دعوة لهذا البريد من قبل.',
+        invalid_email: 'اكتب بريداً إلكترونياً صحيحاً.',
+        invalid_name: 'اكتب اسماً للميزانية (حتى 60 حرفاً).',
+        limit_reached: 'وصلت إلى الحد الأقصى لعدد الميزانيات المشتركة.',
+        not_owner: 'هذا الإجراء لصاحب الميزانية فقط.',
+        not_member: 'لم تعد عضواً في هذه الميزانية.',
+        email_not_confirmed: 'أكّد بريدك الإلكتروني أولاً، ثم اقبل الدعوة.',
+        not_allowed: 'لم يعد هذا الإجراء متاحاً (ربما أُلغيت الدعوة أو تغيّرت العضوية).',
+        owner_cannot_leave: 'صاحب الميزانية لا يستطيع مغادرتها، لكن يستطيع حذفها.',
+        invalid: 'البيانات غير صالحة.'
+      };
+      function shareError(err) {
+        return SHARE_ERRORS[err && err.kind] || 'تعذر إتمام العملية. حاول مرة أخرى.';
+      }
+
+      function isSharingDialogOpen() {
+        const d = document.getElementById('sharingDialog');
+        return Boolean(d) && !d.classList.contains('hidden');
+      }
+
+      async function openSharingDialog() {
+        renderSharingDialog();
+        if (!isSharingDialogOpen()) openDialog(document.getElementById('sharingDialog'), document.getElementById('sharingCloseBtn'));
+        await refreshSharing();
+      }
+
+      function closeSharingDialog() {
+        closeDialog(document.getElementById('sharingDialog'));
+      }
+
+      function h(tag, cls, text) {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text !== undefined) e.textContent = text;
+        return e;
+      }
+      const BTN_PRIMARY = 'min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition';
+      const BTN_SECONDARY = 'min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition';
+      const BTN_DANGER = 'min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition';
+      const INPUT_CLS = 'min-h-[40px] w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-500';
+      function actionBtn(label, cls, action, id, ariaLabel) {
+        const b = h('button', cls, label);
+        b.type = 'button';
+        b.setAttribute('data-action', action);
+        if (id) b.setAttribute('data-id', id);
+        if (ariaLabel) b.setAttribute('aria-label', ariaLabel);
+        return b;
+      }
+      function section(title) {
+        const s = h('section', 'space-y-3 border-t border-slate-800 pt-4');
+        s.appendChild(h('h3', 'text-sm font-bold text-white', title));
+        return s;
+      }
+
+      function renderSharingDialog() {
+        const body = document.getElementById('sharingDialogBody');
+        if (!body) return;
+        // A background refresh redraws this window: keep what the person was typing.
+        const viewKey = currentWs.kind + ':' + (currentWs.id || '');
+        const kept = {};
+        let focusedId = '';
+        if (body.getAttribute('data-view') === viewKey) {
+          body.querySelectorAll('input[id]').forEach(function (el) {
+            kept[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+          });
+          if (document.activeElement && body.contains(document.activeElement)) focusedId = document.activeElement.id || '';
+        }
+        body.setAttribute('data-view', viewKey);
+        body.textContent = '';
+        body.appendChild(h('p', 'text-xs text-slate-400 leading-relaxed',
+          'في الميزانية المشتركة يرى كل الأعضاء كل معاملاتها وديونها وإعداداتها ويعدّلونها، ويُسجَّل مع كل معاملة من دفعها. ميزانيتك الشخصية تبقى خاصة بك ولا يراها أحد. الحد الأقصى ' + MAX_SHARED_MEMBERS + ' أشخاص في الميزانية الواحدة.'));
+
+        // Invitations waiting for this person.
+        if (sharing.invites.length) {
+          const s = section('دعوات لك');
+          sharing.invites.forEach(function (inv) {
+            const row = h('div', 'flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-500/40 bg-slate-950/60 p-3');
+            const txt = h('div', 'text-xs');
+            txt.appendChild(h('p', 'font-bold text-white', inv.budget_name));
+            txt.appendChild(h('p', 'text-slate-400', 'من: ' + (inv.invited_by || '—')));
+            const btns = h('div', 'flex gap-2');
+            btns.appendChild(actionBtn('قبول', BTN_PRIMARY, 'accept', inv.id, 'قبول دعوة ' + inv.budget_name));
+            btns.appendChild(actionBtn('رفض', BTN_SECONDARY, 'decline', inv.id, 'رفض دعوة ' + inv.budget_name));
+            row.appendChild(txt);
+            row.appendChild(btns);
+            s.appendChild(row);
+          });
+          body.appendChild(s);
+        }
+
+        // The open shared budget.
+        const b = currentBudget();
+        if (b) {
+          const s = section('الميزانية المفتوحة: ' + b.name);
+          const list = h('ul', 'space-y-2');
+          b.members.forEach(function (m) {
+            const li = h('li', 'flex flex-wrap items-center justify-between gap-2 text-xs');
+            const who = h('span', 'text-slate-200 break-all', m.email + (m.user_id === currentUserId ? ' (أنت)' : '') + (m.is_owner ? ' — صاحب الميزانية' : ''));
+            li.appendChild(who);
+            if (b.is_owner && !m.is_owner) li.appendChild(actionBtn('إزالة', BTN_SECONDARY, 'remove', m.user_id, 'إزالة ' + m.email));
+            list.appendChild(li);
+          });
+          s.appendChild(list);
+          if (b.is_owner) {
+            if (b.invites.length) {
+              s.appendChild(h('p', 'text-xs font-semibold text-slate-300', 'دعوات بانتظار القبول'));
+              const inv = h('ul', 'space-y-2');
+              b.invites.forEach(function (i) {
+                const li = h('li', 'flex flex-wrap items-center justify-between gap-2 text-xs');
+                li.appendChild(h('span', 'text-slate-400 break-all', i.email));
+                li.appendChild(actionBtn('إلغاء الدعوة', BTN_SECONDARY, 'cancelInvite', i.id, 'إلغاء دعوة ' + i.email));
+                inv.appendChild(li);
+              });
+              s.appendChild(inv);
+            }
+            if (b.members.length + b.invites.length < MAX_SHARED_MEMBERS) {
+              const form = h('form', 'space-y-2');
+              form.setAttribute('data-form', 'invite');
+              form.noValidate = true;
+              const label = h('label', 'block text-xs font-semibold text-slate-300', 'دعوة شخص بالبريد الإلكتروني');
+              label.htmlFor = 'shareInviteEmail';
+              const row = h('div', 'flex gap-2');
+              const input = h('input', INPUT_CLS);
+              input.id = 'shareInviteEmail';
+              input.type = 'email';
+              input.dir = 'ltr';
+              input.autocomplete = 'off';
+              const send = h('button', BTN_PRIMARY + ' whitespace-nowrap shrink-0', 'إرسال الدعوة');
+              send.type = 'submit';
+              row.appendChild(input);
+              row.appendChild(send);
+              form.appendChild(label);
+              form.appendChild(row);
+              form.appendChild(h('p', 'text-[11px] text-slate-400 leading-relaxed', 'تظهر الدعوة لصاحب هذا البريد عند تسجيل دخوله إلى التطبيق. إن لم يكن لديه حساب، فاطلب منه إنشاء حساب بنفس البريد ثم قبول الدعوة.'));
+              s.appendChild(form);
+            } else {
+              s.appendChild(h('p', 'text-xs text-amber-300', 'الميزانية ممتلئة (' + MAX_SHARED_MEMBERS + ' أشخاص بما فيهم الدعوات المنتظرة).'));
+            }
+            const rename = h('form', 'flex gap-2 items-end');
+            rename.setAttribute('data-form', 'rename');
+            rename.noValidate = true;
+            const rwrap = h('div', 'flex-1 space-y-1');
+            const rlabel = h('label', 'block text-xs font-semibold text-slate-300', 'اسم الميزانية');
+            rlabel.htmlFor = 'shareRenameInput';
+            const rinput = h('input', INPUT_CLS);
+            rinput.id = 'shareRenameInput';
+            rinput.maxLength = 60;
+            rinput.value = b.name;
+            rwrap.appendChild(rlabel);
+            rwrap.appendChild(rinput);
+            const rbtn = h('button', BTN_SECONDARY + ' whitespace-nowrap shrink-0', 'حفظ الاسم');
+            rbtn.type = 'submit';
+            rename.appendChild(rwrap);
+            rename.appendChild(rbtn);
+            s.appendChild(rename);
+            s.appendChild(actionBtn('حذف الميزانية المشتركة لكل الأعضاء', BTN_DANGER, 'deleteBudget', b.id));
+          } else {
+            s.appendChild(actionBtn('مغادرة هذه الميزانية', BTN_DANGER, 'leave', b.id));
+          }
+          body.appendChild(s);
+        }
+
+        // All shared budgets.
+        if (sharing.budgets.length) {
+          const s = section('ميزانياتك المشتركة');
+          sharing.budgets.forEach(function (bb) {
+            const row = h('div', 'flex flex-wrap items-center justify-between gap-2 text-xs');
+            const isOpen = currentWs.kind === 'shared' && currentWs.id === bb.id;
+            row.appendChild(h('span', 'text-slate-200', bb.name + ' — ' + bb.members.length + ' ' + (bb.members.length === 1 ? 'عضو' : 'أعضاء') + (bb.is_owner ? ' (أنت صاحبها)' : '')));
+            if (isOpen) row.appendChild(h('span', 'text-emerald-300 font-semibold', 'مفتوحة الآن'));
+            else row.appendChild(actionBtn('فتح', BTN_SECONDARY, 'open', bb.id, 'فتح ' + bb.name));
+            s.appendChild(row);
+          });
+          if (currentWs.kind === 'shared') s.appendChild(actionBtn('العودة إلى ميزانيتي الشخصية', BTN_SECONDARY, 'openPersonal'));
+          body.appendChild(s);
+        }
+
+        // Create a new one.
+        const c = section('ميزانية مشتركة جديدة');
+        const form = h('form', 'space-y-2');
+        form.setAttribute('data-form', 'create');
+        form.noValidate = true;
+        const label = h('label', 'block text-xs font-semibold text-slate-300', 'اسم الميزانية');
+        label.htmlFor = 'shareCreateName';
+        const input = h('input', INPUT_CLS);
+        input.id = 'shareCreateName';
+        input.maxLength = 60;
+        input.placeholder = 'مثلاً: ميزانية البيت';
+        form.appendChild(label);
+        form.appendChild(input);
+        if (currentWs.kind === 'personal' && state && state.transactions.length > 0 && !state.isSample) {
+          const lab = h('label', 'flex items-start gap-2 text-xs text-slate-300');
+          const cb = h('input', 'mt-0.5 w-4 h-4 accent-emerald-500');
+          cb.type = 'checkbox';
+          cb.id = 'shareCreateCopy';
+          lab.appendChild(cb);
+          lab.appendChild(h('span', '', 'ابدأها بنسخة من ميزانيتي الشخصية (سيراها كل الأعضاء). بدون ذلك تبدأ فارغة.'));
+          form.appendChild(lab);
+        }
+        const create = h('button', BTN_PRIMARY, 'إنشاء الميزانية المشتركة');
+        create.type = 'submit';
+        form.appendChild(create);
+        c.appendChild(form);
+        body.appendChild(c);
+
+        Object.keys(kept).forEach(function (id) {
+          const el = document.getElementById(id);
+          if (!el || !body.contains(el)) return;
+          if (el.type === 'checkbox') el.checked = kept[id]; else el.value = kept[id];
+        });
+        if (focusedId) {
+          const f = document.getElementById(focusedId);
+          if (f && body.contains(f)) f.focus();
+        }
+      }
+
+      async function sharingAction(action, id) {
+        const b = currentBudget();
+        if (action === 'accept') {
+          const res = await Account.acceptInvite(id);
+          if (res.error) return showToast(shareError(res.error), 'warn');
+          await refreshSharing();
+          closeSharingDialog();
+          await switchWorkspace({ kind: 'shared', id: res.data.budget_id });
+          showToast('انضممت إلى الميزانية المشتركة', 'ok');
+        } else if (action === 'decline') {
+          const res = await Account.declineInvite(id);
+          if (res.error) return showToast(shareError(res.error), 'warn');
+          await refreshSharing();
+          renderSharingDialog();
+        } else if (action === 'open' || action === 'openPersonal') {
+          closeSharingDialog();
+          await switchWorkspace(action === 'open' ? { kind: 'shared', id: id } : { kind: 'personal', id: null });
+        } else if (action === 'cancelInvite') {
+          const res = await Account.cancelInvite(id);
+          if (res.error) return showToast(shareError(res.error), 'warn');
+          await refreshSharing();
+        } else if (action === 'remove' && b) {
+          const m = b.members.find(function (x) { return x.user_id === id; });
+          const choice = await askConfirm({
+            title: 'إزالة ' + (m ? m.email : 'العضو') + '؟',
+            message: 'لن يرى هذه الميزانية بعد الآن ولن يستطيع تعديلها. تبقى المعاملات التي أضافها.',
+            confirmLabel: 'إزالة',
+            cancelLabel: 'إلغاء',
+            danger: true
+          });
+          if (choice !== 'confirm') return;
+          const res = await Account.removeMember(b.id, id);
+          if (res.error) return showToast(shareError(res.error), 'warn');
+          await refreshSharing();
+          showToast('تمت إزالة العضو', 'ok');
+        } else if (action === 'leave' && b) {
+          const choice = await askConfirm({
+            title: 'مغادرة "' + b.name + '"؟',
+            message: 'لن ترى هذه الميزانية بعد الآن. يمكن لصاحبها دعوتك مرة أخرى.',
+            confirmLabel: 'مغادرة',
+            cancelLabel: 'إلغاء',
+            danger: true
+          });
+          if (choice !== 'confirm') return;
+          const res = await Account.leaveBudget(b.id);
+          if (res.error) return showToast(shareError(res.error), 'warn');
+          storageRemove(wsCacheKey(currentWs));
+          closeSharingDialog();
+          await refreshSharing();
+          await openWorkspace({ kind: 'personal', id: null }, {});
+          showToast('غادرت الميزانية المشتركة', 'ok');
+        } else if (action === 'deleteBudget' && b) {
+          const choice = await askConfirm({
+            title: 'حذف "' + b.name + '" لكل الأعضاء؟',
+            message: 'ستُحذف هذه الميزانية المشتركة وكل بياناتها نهائياً، ولن يراها أي عضو بعد الآن. ننصح بتنزيل نسخة احتياطية أولاً.',
+            confirmLabel: 'حذف نهائياً',
+            extraLabel: 'تنزيل نسخة احتياطية',
+            cancelLabel: 'إلغاء',
+            danger: true
+          });
+          if (choice === 'extra') return downloadBackup();
+          if (choice !== 'confirm') return;
+          const res = await Account.deleteSharedBudget(b.id);
+          if (res.error) return showToast(shareError(res.error), 'warn');
+          storageRemove(wsCacheKey(currentWs));
+          closeSharingDialog();
+          await refreshSharing();
+          await openWorkspace({ kind: 'personal', id: null }, {});
+          showToast('حُذفت الميزانية المشتركة', 'ok');
+        }
+      }
+
+      async function sharingSubmit(kind, form) {
+        const b = currentBudget();
+        const busy = function (on) { form.querySelectorAll('button, input').forEach(function (el) { el.disabled = on; }); };
+        if (kind === 'invite' && b) {
+          const email = document.getElementById('shareInviteEmail').value.trim();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showToast(SHARE_ERRORS.invalid_email, 'warn');
+          busy(true);
+          const res = await Account.invite(b.id, email);
+          busy(false);
+          if (res.error) return showToast(shareError(res.error), 'warn');
+          const inviteInput = document.getElementById('shareInviteEmail');
+          if (inviteInput) inviteInput.value = '';
+          await refreshSharing();
+          showToast('أُرسلت الدعوة إلى ' + email + '. ستظهر له عند تسجيل دخوله بهذا البريد.', 'ok');
+        } else if (kind === 'rename' && b) {
+          const name = document.getElementById('shareRenameInput').value.trim();
+          if (!name) return showToast(SHARE_ERRORS.invalid_name, 'warn');
+          busy(true);
+          const res = await Account.renameBudget(b.id, name);
+          busy(false);
+          if (res.error) return showToast(shareError(res.error), 'warn');
+          await refreshSharing();
+          showToast('تم تغيير الاسم', 'ok');
+        } else if (kind === 'create') {
+          const name = document.getElementById('shareCreateName').value.trim();
+          if (!name) return showToast(SHARE_ERRORS.invalid_name, 'warn');
+          const copy = document.getElementById('shareCreateCopy');
+          let data;
+          if (copy && copy.checked) {
+            flushSave();
+            data = JSON.parse(lastSavedStateJson || JSON.stringify(state));
+            data.lastBackupAt = '';
+          } else {
+            data = getEmptyState();
+          }
+          data.isSample = false;
+          busy(true);
+          const res = await Account.createSharedBudget(name, data);
+          busy(false);
+          if (res.error) return showToast(shareError(res.error), 'warn');
+          await refreshSharing();
+          await switchWorkspace({ kind: 'shared', id: res.data.id });
+          await openSharingDialog();
+          const invite = document.getElementById('shareInviteEmail');
+          if (invite) invite.focus();
+          showToast('أُنشئت الميزانية المشتركة. ادعُ الأعضاء بالبريد الإلكتروني.', 'ok');
+        }
+      }
+
+      // -------------------------------------------------------------------------
+      // Signing out and deleting the account
+      // -------------------------------------------------------------------------
       async function signOutFlow() {
         flushSave();
         if (dirty) await uploadNow();
-        if (dirty) {
+        if (hasUnsentChanges()) {
           const choice = await askConfirm({
             title: 'تغييرات لم تصل إلى حسابك',
             message: 'بعض تغييراتك الأخيرة محفوظة على هذا الجهاز فقط ولم تُرفع إلى حسابك بعد (لا يوجد اتصال). تسجيل الخروج يحذف نسخة الجهاز، فتضيع هذه التغييرات. نزّل نسخة احتياطية أو انتظر عودة الاتصال.',
@@ -1045,15 +1829,18 @@
           if (choice !== 'confirm') return;
         }
         stopSync();
-        storageRemove(cacheKey);
+        userStorageKeys().forEach(storageRemove);
         cacheKey = null;
         Account.signOut();
       }
 
       async function deleteAccountFlow() {
+        const owned = sharing.budgets.filter(function (b) { return b.is_owner; });
         const choice = await askConfirm({
           title: 'حذف حسابك نهائياً؟',
-          message: 'سيُحذف حسابك وكل بياناتك المحفوظة فيه من الخادم ومن هذا المتصفح، ولا يمكن استرجاعها. ننصحك بتنزيل نسخة احتياطية أولاً.',
+          message: 'سيُحذف حسابك وكل بياناتك المحفوظة فيه من الخادم ومن هذا المتصفح، ولا يمكن استرجاعها.' +
+            (owned.length ? ' وستُحذف أيضاً ' + (owned.length === 1 ? 'الميزانية المشتركة التي أنشأتها' : owned.length + ' ميزانيات مشتركة أنشأتها') + ' لكل أعضائها.' : '') +
+            ' ننصحك بتنزيل نسخة احتياطية أولاً.',
           confirmLabel: 'حذف الحساب نهائياً',
           extraLabel: 'تنزيل نسخة احتياطية',
           cancelLabel: 'إلغاء',
@@ -1070,7 +1857,7 @@
           return;
         }
         stopSync();
-        storageRemove(cacheKey);
+        userStorageKeys().forEach(storageRemove);
         cacheKey = null;
         Account.signOut();
       }
@@ -1964,6 +2751,7 @@
       }
 
       function renderTrackerAndKpis() {
+        renderSharedBanner();
         renderAdaptiveStrategyAdvisor();
         renderQuickTemplates();
         populateMonthSelectors();
@@ -2247,7 +3035,8 @@
             category: category,
             bucket: kind.bucket,
             method: ALLOWED_METHODS.indexOf(fields.method) !== -1 ? fields.method : 'Card',
-            amount: roundMoney(amount)
+            amount: roundMoney(amount),
+            by: cleanMemberId(fields.by)
           }
         };
       }
@@ -2295,6 +3084,7 @@
         }
 
         const editCls = 'bg-slate-950 border border-emerald-500/50 rounded-lg px-2 py-1 text-xs text-white';
+        const sharedNow = Boolean(currentBudget());
         tbody.innerHTML = filtered.map(function (t) {
           const tid = escapeHtml(t.id);
           if (editingTxId === t.id) {
@@ -2334,9 +3124,10 @@
           const amtClass = isIncome ? 'text-emerald-400 font-semibold' : 'text-slate-100';
           const sign = isIncome ? '+' : '-';
           const descText = escapeHtml(t.desc);
+          const byText = sharedNow && t.by ? '<span class="block text-[11px] font-normal text-violet-300">بواسطة: ' + escapeHtml(memberLabel(t.by)) + '</span>' : '';
           return '<tr class="hover:bg-slate-950/50 transition">' +
             '<td class="py-2.5 px-3 font-mono text-slate-400 whitespace-nowrap" dir="ltr">' + escapeHtml(t.date) + '</td>' +
-            '<td class="py-2.5 px-3 text-white font-medium">' + descText + '</td>' +
+            '<td class="py-2.5 px-3 text-white font-medium">' + descText + byText + '</td>' +
             '<td class="py-2.5 px-3 text-slate-300">' + escapeHtml(catAr(t.category)) + '</td>' +
             '<td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-800 text-slate-300">' + escapeHtml(bucketAr(t.bucket)) + '</span></td>' +
             '<td class="py-2.5 px-3 text-slate-400">' + escapeHtml(methodAr(t.method)) + '</td>' +
@@ -2370,8 +3161,10 @@
             const row = btn.closest('tr');
             const field = function (name) { return row.querySelector('[data-edit-field="' + name + '"]').value; };
             const kind = field('kind');
+            const before = state.transactions.find(function (tx) { return tx.id === id; });
             const result = buildTransaction({
               id: id,
+              by: before ? before.by : undefined,
               type: kind === 'income' ? 'income' : 'expense',
               bucket: kind === 'income' ? 'Income' : kind,
               date: field('date'),
@@ -3145,7 +3938,10 @@
         const open = Array.from(document.querySelectorAll('[role="dialog"]')).filter(function (d) {
           return !d.classList.contains('hidden');
         });
-        return open.length ? open[open.length - 1] : null;
+        if (!open.length) return null;
+        // The dialog drawn on top: highest z-index, then the later one in the page.
+        const z = function (d) { return parseInt(getComputedStyle(d).zIndex, 10) || 0; };
+        return open.reduce(function (top, d) { return z(d) >= z(top) ? d : top; });
       }
 
       function openDialog(el, focusEl) {
@@ -3466,7 +4262,8 @@
             desc: qt.desc || qt.label,
             category: qt.category,
             method: qt.method,
-            amount: qt.amount
+            amount: qt.amount,
+            by: paidByForNewTx(false)
           });
           if (result.error) {
             showToast(result.error, 'warn');
@@ -3602,6 +4399,23 @@
           }
         });
         document.getElementById('signOutBtn').addEventListener('click', signOutFlow);
+        document.getElementById('workspaceSelect').addEventListener('change', function (e) {
+          const v = e.target.value;
+          switchWorkspace(v === 'personal' ? { kind: 'personal', id: null } : { kind: 'shared', id: v });
+        });
+        document.getElementById('openSharingBtn').addEventListener('click', openSharingDialog);
+        document.getElementById('sharedBannerManageBtn').addEventListener('click', openSharingDialog);
+        document.getElementById('sharingCloseBtn').addEventListener('click', closeSharingDialog);
+        const sharingBody = document.getElementById('sharingDialogBody');
+        sharingBody.addEventListener('click', function (evt) {
+          const btn = evt.target.closest('button[data-action]');
+          if (btn) sharingAction(btn.getAttribute('data-action'), btn.getAttribute('data-id'));
+        });
+        sharingBody.addEventListener('submit', function (evt) {
+          evt.preventDefault();
+          const form = evt.target.closest('form[data-form]');
+          if (form) sharingSubmit(form.getAttribute('data-form'), form);
+        });
         document.getElementById('deleteAccountBtn').addEventListener('click', deleteAccountFlow);
 
         document.getElementById('activeMonthSelect').addEventListener('change', function (e) {
@@ -3761,7 +4575,8 @@
             desc: document.getElementById('txDesc').value,
             category: document.getElementById('txCategory').value,
             method: document.getElementById('txMethod').value,
-            amount: document.getElementById('txAmount').value
+            amount: document.getElementById('txAmount').value,
+            by: paidByForNewTx(true)
           });
           if (result.error) {
             showToast(result.error, 'warn');
@@ -3943,8 +4758,10 @@
         // Export, backup and import
         // =========================================================================
         document.getElementById('exportCsvBtn').addEventListener('click', function () {
-          const rows = [['التاريخ', 'النوع', 'البيان', 'الفئة', 'المجموعة', 'وسيلة الدفع', 'المبلغ (ج.م)']];
+          const shared = currentBudget();
+          const rows = [['التاريخ', 'النوع', 'البيان', 'الفئة', 'المجموعة', 'وسيلة الدفع', 'المبلغ (ج.م)'].concat(shared ? ['بواسطة'] : [])];
           state.transactions.forEach(function (t) {
+            const m = shared && t.by ? shared.members.find(function (x) { return x.user_id === t.by; }) : null;
             rows.push([
               sanitizeCsvCell(t.date),
               sanitizeCsvCell(t.type === 'income' ? 'دخل' : 'مصروف'),
@@ -3953,7 +4770,7 @@
               sanitizeCsvCell(bucketAr(t.bucket)),
               sanitizeCsvCell(methodAr(t.method)),
               Number(t.amount) || 0
-            ]);
+            ].concat(shared ? [sanitizeCsvCell(m ? m.email : (t.by ? 'عضو سابق' : ''))] : []));
           });
           const csv = '﻿' + rows.map(function (r) { return r.join(','); }).join('\r\n') + '\r\n';
           downloadFile('pulsefin-transactions-' + todayLocal() + '.csv', 'text/csv;charset=utf-8', csv);
@@ -4135,6 +4952,10 @@
 
         const resetDialog = document.getElementById('resetDialog');
         document.getElementById('openResetModalBtn').addEventListener('click', function () {
+          const b = currentBudget();
+          document.getElementById('resetDialogScope').textContent = b
+            ? 'سيُحذف من الميزانية المشتركة "' + b.name + '" لكل أعضائها'
+            : 'سيُحذف من حسابك';
           openDialog(resetDialog, document.getElementById('cancelResetBtn'));
         });
         document.getElementById('cancelResetBtn').addEventListener('click', function () {

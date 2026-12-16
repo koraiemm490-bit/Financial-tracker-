@@ -19,6 +19,7 @@ export class FakeSupabase {
     this.tokens = new Map(); // access token -> user id
     this.refresh = new Map(); // refresh token -> user id
     this.workspaces = new Map(); // user id -> { data, revision, updated_at }
+    this.budgets = new Map(); // budget id -> { id, name, owner, data, revision, members: [user ids], invites: [{ id, email, by }] }
     this.offline = false;
     this.calls = [];
     this.lastRecoverEmail = null;
@@ -39,6 +40,18 @@ export class FakeSupabase {
 
   userByEmail(email) {
     for (const u of this.users.values()) if (u.email === email) return u;
+    return null;
+  }
+
+  // Another member saves a shared budget.
+  saveBudgetFromElsewhere(budgetId, data) {
+    const b = this.budgets.get(budgetId);
+    b.data = data;
+    b.revision += 1;
+  }
+
+  budgetByName(name) {
+    for (const b of this.budgets.values()) if (b.name === name) return b;
     return null;
   }
 
@@ -188,6 +201,10 @@ export class FakeSupabase {
       }
       case 'delete_my_account':
         this.workspaces.delete(uid);
+        for (const b of [...this.budgets.values()]) {
+          if (b.owner === uid) this.budgets.delete(b.id);
+          else b.members = b.members.filter((m) => m !== uid);
+        }
         this.users.delete(uid);
         return reply(200, null);
       case 'admin_list_users': {
@@ -207,6 +224,116 @@ export class FakeSupabase {
         target.disabled = Boolean(args.p_disabled);
         return reply(200, { id: target.id, disabled: target.disabled });
       }
+      default:
+        return this.sharedRpc(fn, args, me, requireActive, fail, reply);
+    }
+  }
+
+  // Shared budgets: the same rules as supabase/schema.sql.
+  sharedRpc(fn, args, me, requireActive, fail, reply) {
+    const uid = me.id;
+    const inactive = requireActive();
+    if (inactive) return fail(inactive);
+    const budget = args.p_budget ? this.budgets.get(args.p_budget) : null;
+    const isMember = budget && budget.members.includes(uid);
+    const isOwner = budget && budget.owner === uid;
+    const memberView = (b) => ({
+      id: b.id,
+      name: b.name,
+      is_owner: b.owner === uid,
+      members: b.members.map((m) => ({ user_id: m, email: this.users.get(m) ? this.users.get(m).email : '', is_owner: m === b.owner })),
+      invites: b.owner === uid ? b.invites.map((i) => ({ id: i.id, email: i.email })) : []
+    });
+    const cleanName = (n) => {
+      const t = String(n || '').trim();
+      return t.length >= 1 && t.length <= 60 ? t : null;
+    };
+    switch (fn) {
+      case 'list_my_budgets':
+        return reply(200, [...this.budgets.values()].filter((b) => b.members.includes(uid)).map(memberView));
+      case 'my_invites': {
+        const out = [];
+        for (const b of this.budgets.values()) {
+          if (b.members.includes(uid)) continue;
+          for (const i of b.invites) {
+            if (i.email === me.email.toLowerCase()) out.push({ id: i.id, budget_name: b.name, invited_by: this.users.get(i.by) ? this.users.get(i.by).email : '' });
+          }
+        }
+        return reply(200, out);
+      }
+      case 'create_shared_budget': {
+        const name = cleanName(args.p_name);
+        if (!name) return fail('invalid_name');
+        if (!args.p_data || typeof args.p_data !== 'object' || Array.isArray(args.p_data)) return fail('invalid_data');
+        const id = randomUUID();
+        this.budgets.set(id, { id, name, owner: uid, data: args.p_data, revision: 1, members: [uid], invites: [] });
+        return reply(200, { id, revision: 1 });
+      }
+      case 'invite_to_budget': {
+        if (!isOwner) return fail('not_owner');
+        const em = String(args.p_email || '').trim().toLowerCase();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return fail('invalid_email');
+        if (budget.members.some((m) => this.users.get(m) && this.users.get(m).email.toLowerCase() === em)) return fail('already_member');
+        if (budget.members.length + budget.invites.length >= 6) return fail('budget_full');
+        if (budget.invites.some((i) => i.email === em)) return fail('already_invited');
+        const inv = { id: randomUUID(), email: em, by: uid };
+        budget.invites.push(inv);
+        return reply(200, { id: inv.id, email: em });
+      }
+      case 'cancel_invite':
+      case 'accept_invite':
+      case 'decline_invite': {
+        let found = null;
+        for (const b of this.budgets.values()) {
+          const inv = b.invites.find((i) => i.id === args.p_invite);
+          if (inv) found = { b, inv };
+        }
+        if (!found) return fail('not_allowed');
+        if (fn === 'cancel_invite') {
+          if (found.b.owner !== uid) return fail('not_allowed');
+        } else {
+          if (found.inv.email !== me.email.toLowerCase()) return fail('not_allowed');
+          if (fn === 'accept_invite') {
+            if (!me.confirmed_at) return fail('email_not_confirmed');
+            if (found.b.members.length >= 6) return fail('budget_full');
+            if (!found.b.members.includes(uid)) found.b.members.push(uid);
+          }
+        }
+        found.b.invites = found.b.invites.filter((i) => i !== found.inv);
+        return reply(200, fn === 'accept_invite' ? { budget_id: found.b.id } : null);
+      }
+      case 'leave_budget':
+        if (!isMember) return fail('not_member');
+        if (isOwner) return fail('owner_cannot_leave');
+        budget.members = budget.members.filter((m) => m !== uid);
+        return reply(200, null);
+      case 'remove_member':
+        if (!isOwner) return fail('not_owner');
+        if (args.p_user === uid) return fail('owner_cannot_leave');
+        if (!budget.members.includes(args.p_user)) return fail('not_allowed');
+        budget.members = budget.members.filter((m) => m !== args.p_user);
+        return reply(200, null);
+      case 'rename_shared_budget': {
+        if (!isOwner) return fail('not_owner');
+        const name = cleanName(args.p_name);
+        if (!name) return fail('invalid_name');
+        budget.name = name;
+        return reply(200, null);
+      }
+      case 'delete_shared_budget':
+        if (!isOwner) return fail('not_owner');
+        this.budgets.delete(budget.id);
+        return reply(200, null);
+      case 'load_shared_budget':
+        if (!isMember) return fail('not_member');
+        return reply(200, { data: budget.data, revision: budget.revision, updated_at: new Date().toISOString(), name: budget.name });
+      case 'save_shared_budget':
+        if (!isMember) return fail('not_member');
+        if (!args.p_data || typeof args.p_data !== 'object' || Array.isArray(args.p_data)) return fail('invalid_data');
+        if (Number(args.p_base_revision) !== budget.revision) return fail('revision_conflict');
+        budget.data = args.p_data;
+        budget.revision += 1;
+        return reply(200, { revision: budget.revision, updated_at: new Date().toISOString() });
       default:
         return reply(404, { code: 'PGRST202', message: 'Could not find the function ' + fn });
     }

@@ -74,6 +74,10 @@ html.light .text-slate-100,
 html.light .text-slate-200 {
   color: #0f172a !important;
 }
+/* White text stays white on the red "danger" buttons. */
+html.light .bg-rose-600.text-white {
+  color: #ffffff !important;
+}
 html.light .text-slate-300,
 html.light .text-slate-400 {
   color: #475569 !important;

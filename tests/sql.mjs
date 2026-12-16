@@ -186,6 +186,152 @@ await db.query(`update auth.users set email = 'bob2@example.com' where id = $1`,
 r = await as(bob, 'select public.my_account()');
 check(val(r).email === 'bob2@example.com', 'email change is copied to the profile');
 
+// ---------------------------------------------------------------------------
+// Shared budgets
+// ---------------------------------------------------------------------------
+const owner = await newUser('owner@example.com');
+const partner = await newUser('Partner@Example.com');
+const outsider = await newUser('outsider@example.com');
+const unconfirmed = await newUser('late@example.com', false);
+for (const t of ['shared_budgets', 'shared_members', 'shared_invites']) {
+  const d = await as(owner, `select * from public.${t}`);
+  check(Boolean(d.error && /permission denied/.test(d.error)), `no direct access to ${t}`);
+}
+for (const fn of ['pf_member_uid(gen_random_uuid())', 'pf_owner_uid(gen_random_uuid())', `pf_clean_name('x')`]) {
+  const d = await as(owner, `select public.${fn}`);
+  check(Boolean(d.error && /permission denied/.test(d.error)), `internal ${fn} is not callable`);
+}
+
+r = await as(owner, `select public.create_shared_budget('   ', '{}'::jsonb)`);
+check(Boolean(r.error && /invalid_name/.test(r.error)), 'blank name refused');
+r = await as(owner, `select public.create_shared_budget('ميزانية البيت', $1::jsonb)`, [JSON.stringify({ transactions: [{ id: 'a' }] })]);
+check(!r.error && val(r).revision === 1, 'owner creates a shared budget: ' + r.error);
+const budget = val(r).id;
+
+r = await as(owner, 'select public.list_my_budgets()');
+let budgets = val(r);
+check(budgets.length === 1 && budgets[0].is_owner && budgets[0].members.length === 1 && budgets[0].name === 'ميزانية البيت', 'owner sees the budget with themself as member: ' + JSON.stringify(budgets));
+
+// Outsiders cannot read, save or manage it.
+r = await as(outsider, 'select public.load_shared_budget($1)', [budget]);
+check(Boolean(r.error && /not_member/.test(r.error)), 'outsider cannot load');
+r = await as(outsider, `select public.save_shared_budget($1, '{"transactions":[]}'::jsonb, 1)`, [budget]);
+check(Boolean(r.error && /not_member/.test(r.error)), 'outsider cannot save');
+r = await as(outsider, `select public.invite_to_budget($1, 'outsider@example.com')`, [budget]);
+check(Boolean(r.error && /not_owner/.test(r.error)), 'outsider cannot invite themself');
+r = await as(outsider, 'select public.list_my_budgets()');
+check(val(r).length === 0, 'outsider lists nothing');
+
+// Invitations.
+r = await as(owner, `select public.invite_to_budget($1, 'not-an-email')`, [budget]);
+check(Boolean(r.error && /invalid_email/.test(r.error)), 'bad email refused');
+r = await as(owner, `select public.invite_to_budget($1, 'OWNER@example.com')`, [budget]);
+check(Boolean(r.error && /already_member/.test(r.error)), 'cannot invite an existing member');
+r = await as(owner, `select public.invite_to_budget($1, '  partner@example.COM ')`, [budget]);
+check(!r.error && val(r).email === 'partner@example.com', 'invite stored lower-case: ' + r.error);
+const invite = val(r).id;
+r = await as(owner, `select public.invite_to_budget($1, 'partner@example.com')`, [budget]);
+check(Boolean(r.error && /already_invited/.test(r.error)), 'no duplicate invitation');
+
+r = await as(outsider, 'select public.my_invites()');
+check(val(r).length === 0, 'others do not see the invitation');
+r = await as(outsider, 'select public.accept_invite($1)', [invite]);
+check(Boolean(r.error && /not_allowed/.test(r.error)), 'someone else cannot accept it');
+r = await as(partner, 'select public.my_invites()');
+check(val(r).length === 1 && val(r)[0].budget_name === 'ميزانية البيت' && val(r)[0].invited_by === 'owner@example.com', 'invitee sees it (email matched case-insensitively): ' + JSON.stringify(r));
+r = await as(partner, 'select public.load_shared_budget($1)', [budget]);
+check(Boolean(r.error && /not_member/.test(r.error)), 'an invitation alone gives no access');
+r = await as(partner, 'select public.accept_invite($1)', [invite]);
+check(!r.error && val(r).budget_id === budget, 'invitee accepts: ' + r.error);
+r = await as(partner, 'select public.my_invites()');
+check(val(r).length === 0, 'invitation used up');
+
+// Both members load and save, with the revision rule.
+r = await as(partner, 'select public.load_shared_budget($1)', [budget]);
+check(!r.error && val(r).revision === 1 && val(r).name === 'ميزانية البيت', 'member loads');
+r = await as(partner, `select public.save_shared_budget($1, $2::jsonb, 1)`, [budget, JSON.stringify({ transactions: [{ id: 'a' }, { id: 'b' }] })]);
+check(!r.error && val(r).revision === 2, 'member saves');
+r = await as(owner, `select public.save_shared_budget($1, $2::jsonb, 1)`, [budget, JSON.stringify({ transactions: [] })]);
+check(Boolean(r.error && /revision_conflict/.test(r.error)), 'stale save is a conflict for members too');
+r = await as(owner, `select public.save_shared_budget($1, '[1]'::jsonb, 2)`, [budget]);
+check(Boolean(r.error && /invalid_data/.test(r.error)), 'shared data must be an object');
+
+r = await as(partner, 'select public.list_my_budgets()');
+budgets = val(r);
+check(budgets.length === 1 && !budgets[0].is_owner && budgets[0].members.length === 2, 'member sees the budget and both members');
+check(budgets[0].invites.length === 0, 'members do not see pending invitations');
+
+// Members cannot manage.
+r = await as(partner, `select public.invite_to_budget($1, 'x@example.com')`, [budget]);
+check(Boolean(r.error && /not_owner/.test(r.error)), 'member cannot invite');
+r = await as(partner, 'select public.remove_member($1, $2)', [budget, owner]);
+check(Boolean(r.error && /not_owner/.test(r.error)), 'member cannot remove');
+r = await as(partner, `select public.rename_shared_budget($1, 'x')`, [budget]);
+check(Boolean(r.error && /not_owner/.test(r.error)), 'member cannot rename');
+r = await as(partner, 'select public.delete_shared_budget($1)', [budget]);
+check(Boolean(r.error && /not_owner/.test(r.error)), 'member cannot delete');
+
+// Six people at most, counting open invitations.
+for (const e of ['m3@example.com', 'm4@example.com', 'm5@example.com', 'late@example.com']) {
+  r = await as(owner, `select public.invite_to_budget($1, $2)`, [budget, e]);
+  check(!r.error, 'invite ' + e + ': ' + r.error);
+}
+r = await as(owner, `select public.invite_to_budget($1, 'm7@example.com')`, [budget]);
+check(Boolean(r.error && /budget_full/.test(r.error)), 'a seventh person is refused');
+r = await as(owner, 'select public.list_my_budgets()');
+const lateInvite = val(r)[0].invites.find((i) => i.email === 'late@example.com').id;
+r = await as(unconfirmed, 'select public.accept_invite($1)', [lateInvite]);
+check(Boolean(r.error && /email_not_confirmed/.test(r.error)), 'an unconfirmed email cannot accept');
+r = await as(outsider, 'select public.cancel_invite($1)', [lateInvite]);
+check(Boolean(r.error && /not_allowed/.test(r.error)), 'only the owner cancels invitations');
+r = await as(owner, 'select public.cancel_invite($1)', [lateInvite]);
+check(!r.error, 'owner cancels an invitation');
+r = await as(unconfirmed, 'select public.my_invites()');
+check(val(r).length === 0, 'cancelled invitation is gone');
+r = await as(outsider, 'select public.decline_invite($1)', [lateInvite]);
+check(Boolean(r.error && /not_allowed/.test(r.error)), 'cannot decline someone else\'s invitation');
+
+// Rename, remove, leave.
+r = await as(owner, `select public.rename_shared_budget($1, 'البيت والعائلة')`, [budget]);
+check(!r.error, 'owner renames');
+r = await as(owner, 'select public.remove_member($1, $2)', [budget, owner]);
+check(Boolean(r.error && /owner_cannot_leave/.test(r.error)), 'owner cannot remove themself');
+r = await as(owner, 'select public.leave_budget($1)', [budget]);
+check(Boolean(r.error && /owner_cannot_leave/.test(r.error)), 'owner cannot leave');
+r = await as(owner, 'select public.remove_member($1, $2)', [budget, partner]);
+check(!r.error, 'owner removes the partner');
+r = await as(partner, 'select public.load_shared_budget($1)', [budget]);
+check(Boolean(r.error && /not_member/.test(r.error)), 'removed member loses access');
+
+// The partner comes back through a new invitation, then leaves.
+r = await as(owner, `select public.invite_to_budget($1, 'partner@example.com')`, [budget]);
+r = await as(partner, 'select public.accept_invite($1)', [val(r).id]);
+check(!r.error, 'partner rejoins');
+r = await as(partner, 'select public.leave_budget($1)', [budget]);
+check(!r.error, 'member leaves');
+r = await as(partner, 'select public.list_my_budgets()');
+check(val(r).length === 0, 'left budget no longer listed');
+
+// A disabled member is locked out of shared budgets too.
+r = await as(owner, `select public.invite_to_budget($1, 'outsider@example.com')`, [budget]);
+await as(outsider, 'select public.accept_invite($1)', [val(r).id]);
+await db.query('update public.profiles set disabled = true where id = $1', [outsider]);
+r = await as(outsider, 'select public.load_shared_budget($1)', [budget]);
+check(Boolean(r.error && /account_disabled/.test(r.error)), 'disabled member cannot load a shared budget');
+await db.query('update public.profiles set disabled = false where id = $1', [outsider]);
+
+// Admin list still shows account details only.
+r = await as(admin, 'select public.admin_list_users()');
+check(!JSON.stringify(val(r)).includes('ميزانية') && !JSON.stringify(val(r)).includes('البيت'), 'admin list has no shared budget data');
+
+// Deleting the owner's account deletes their shared budgets for everyone.
+r = await as(owner, 'select public.delete_my_account()');
+check(!r.error, 'owner deletes their account: ' + r.error);
+const gone = await db.query('select (select count(*) from public.shared_budgets)::int + (select count(*) from public.shared_members)::int + (select count(*) from public.shared_invites)::int as n');
+check(gone.rows[0].n === 0, 'their shared budget, memberships and invitations are gone');
+r = await as(outsider, 'select public.list_my_budgets()');
+check(val(r).length === 0, 'the remaining member no longer lists it');
+
 // Delete account removes everything.
 r = await as(bob, 'select public.delete_my_account()');
 check(!r.error, 'bob deletes his account: ' + r.error);

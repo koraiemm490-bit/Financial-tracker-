@@ -1,6 +1,6 @@
 {
   "name": "pulsefin-egp",
-  "version": "6.0.0",
+  "version": "6.1.0",
   "private": true,
   "description": "PulseFin EGP: personal budgeting app that keeps its data on the user's device.",
   "scripts": {
