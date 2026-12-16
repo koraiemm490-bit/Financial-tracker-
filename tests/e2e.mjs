@@ -1028,12 +1028,29 @@ test('shared budget: limits, roles, removing a member and deleting', async () =>
   await owner.click('#confirmDialogOk');
   await owner.waitForFunction(() => document.getElementById('sharedBanner').classList.contains('hidden'));
   eq(backend.budgets.size, 0, 'deleted');
+  assert(!(await owner.textContent('#toastContainer')).includes('لم تعد عضواً'), 'the owner is not told they lost access');
   eq(await owner.inputValue('#workspaceSelect'), 'personal', 'owner back in the personal budget');
   dropExpected400(partner);
   dropExpected400(owner);
   noProblems(owner);
   await ownerCtx.close();
   await partnerCtx.close();
+});
+
+test('shared budget: a database without the shared-budget functions says what to do', async () => {
+  const backend = new FakeSupabase({ sharedMissing: true });
+  const ctx = await newContext({}, { backend });
+  const page = await openPage(ctx);
+  await startEmpty(page);
+  await addTx(page, { desc: 'ما زالت تعمل', amount: 10, category: 'Groceries' });
+  await waitSynced(page); // the personal budget still works
+  await page.click('#openSharingBtn');
+  await page.waitForFunction(() => document.getElementById('sharingDialogBody').textContent.includes('schema.sql'));
+  eq(await page.locator('#shareCreateName').count(), 0, 'no create form that cannot work');
+  assert(await page.isVisible('#sharingDialogBody [role="alert"]'), 'shown as an alert');
+  page.problems = page.problems.filter((p) => !p.includes('status of 404'));
+  noProblems(page);
+  await ctx.close();
 });
 
 test('shared budget: leaving, and signing out clears every copy on the device', async () => {
@@ -1049,7 +1066,9 @@ test('shared budget: leaving, and signing out clears every copy on the device', 
   await partner.click('#confirmDialogOk');
   await partner.waitForFunction(() => document.getElementById('sharedBanner').classList.contains('hidden'));
   eq(backend.budgets.values().next().value.members.length, 1, 'partner left');
-  eq(await partner.evaluate(() => [...document.getElementById('workspaceSelect').options].length), 1, 'no longer in the switcher');
+  await partner.waitForFunction(() => document.getElementById('workspaceSelect').options.length === 1, null, { timeout: 8000 }); // no longer in the switcher
+  eq(await partner.inputValue('#workspaceSelect'), 'personal', 'personal budget selected');
+  assert(!(await partner.textContent('#toastContainer')).includes('لم تعد عضواً'), 'not told they lost access');
 
   // Owner signs out: personal and shared copies are removed from the device.
   await owner.click('#appleToolsMenuBtn');

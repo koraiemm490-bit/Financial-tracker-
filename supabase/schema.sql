@@ -779,3 +779,6 @@ grant execute on function public.rename_shared_budget(uuid, text)         to aut
 grant execute on function public.delete_shared_budget(uuid)               to authenticated;
 grant execute on function public.load_shared_budget(uuid)                 to authenticated;
 grant execute on function public.save_shared_budget(uuid, jsonb, bigint)  to authenticated;
+
+-- Ask the API to see the new functions straight away.
+notify pgrst, 'reload schema';

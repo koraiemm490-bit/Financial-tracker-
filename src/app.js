@@ -485,7 +485,7 @@
       let currentUserId = null;
       let currentWs = { kind: 'personal', id: null };
       let wsToken = 0; // changes whenever another budget is opened
-      let sharing = { budgets: [], invites: [], loaded: false };
+      let sharing = { budgets: [], invites: [], loaded: false, needsUpdate: false };
       let notifiedInvites = {};
       let cacheKey = null;
       let baseRevision = 0;
@@ -1325,6 +1325,8 @@
         const list = results[0];
         const invites = results[1];
         if (list.error) {
+          sharing.needsUpdate = list.error.kind === 'needs_update';
+          if (sharing.needsUpdate && isSharingDialogOpen()) renderSharingDialog();
           if (!sharing.loaded) {
             // Offline: use the list saved on this device.
             try {
@@ -1334,6 +1336,7 @@
           }
           return;
         }
+        sharing.needsUpdate = false;
         sharing.budgets = Array.isArray(list.data) ? list.data : [];
         if (!invites.error) sharing.invites = Array.isArray(invites.data) ? invites.data : [];
         sharing.loaded = true;
@@ -1479,7 +1482,8 @@
         email_not_confirmed: 'أكّد بريدك الإلكتروني أولاً، ثم اقبل الدعوة.',
         not_allowed: 'لم يعد هذا الإجراء متاحاً (ربما أُلغيت الدعوة أو تغيّرت العضوية).',
         owner_cannot_leave: 'صاحب الميزانية لا يستطيع مغادرتها، لكن يستطيع حذفها.',
-        invalid: 'البيانات غير صالحة.'
+        invalid: 'البيانات غير صالحة.',
+        needs_update: 'المشاركة غير مفعّلة بعد في قاعدة البيانات. على مسؤول التطبيق تشغيل الملف supabase/schema.sql في Supabase (SQL Editor ثم Run)، ثم إعادة تحميل الصفحة.'
       };
       function shareError(err) {
         return SHARE_ERRORS[err && err.kind] || 'تعذر إتمام العملية. حاول مرة أخرى.';
@@ -1541,6 +1545,13 @@
         body.textContent = '';
         body.appendChild(h('p', 'text-xs text-slate-400 leading-relaxed',
           'في الميزانية المشتركة يرى كل الأعضاء كل معاملاتها وديونها وإعداداتها ويعدّلونها، ويُسجَّل مع كل معاملة من دفعها. ميزانيتك الشخصية تبقى خاصة بك ولا يراها أحد. الحد الأقصى ' + MAX_SHARED_MEMBERS + ' أشخاص في الميزانية الواحدة.'));
+
+        if (sharing.needsUpdate) {
+          const warn = h('p', 'rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200 leading-relaxed', SHARE_ERRORS.needs_update);
+          warn.setAttribute('role', 'alert');
+          body.appendChild(warn);
+          return;
+        }
 
         // Invitations waiting for this person.
         if (sharing.invites.length) {
@@ -1734,8 +1745,9 @@
           if (res.error) return showToast(shareError(res.error), 'warn');
           storageRemove(wsCacheKey(currentWs));
           closeSharingDialog();
-          await refreshSharing();
+          // Leave the budget first, so the refreshed list does not look like lost access.
           await openWorkspace({ kind: 'personal', id: null }, {});
+          await refreshSharing();
           showToast('غادرت الميزانية المشتركة', 'ok');
         } else if (action === 'deleteBudget' && b) {
           const choice = await askConfirm({
@@ -1752,8 +1764,9 @@
           if (res.error) return showToast(shareError(res.error), 'warn');
           storageRemove(wsCacheKey(currentWs));
           closeSharingDialog();
-          await refreshSharing();
+          // Leave the budget first, so the refreshed list does not look like lost access.
           await openWorkspace({ kind: 'personal', id: null }, {});
+          await refreshSharing();
           showToast('حُذفت الميزانية المشتركة', 'ok');
         }
       }

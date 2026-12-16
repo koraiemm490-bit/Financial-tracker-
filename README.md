@@ -18,7 +18,7 @@ Live site: https://koraiemm490-bit.github.io/Financial-tracker-/
 
 ## Set up Supabase (once)
 
-1. **Create the database objects.** In the Supabase dashboard, open **SQL Editor → New query**, paste all of [`supabase/schema.sql`](supabase/schema.sql), and press **Run**. It is safe to run again later, and it must be run again after an update that changes it (version 6.1 adds the shared-budget tables).
+1. **Create the database objects.** In the Supabase dashboard, open **SQL Editor → New query**, paste all of [`supabase/schema.sql`](supabase/schema.sql), and press **Run**. It is safe to run again later, and it must be run again after an update that changes it (version 6.1 adds the shared-budget tables). If the sharing window says sharing is not set up in the database yet, this step was missed.
 2. **Tell Supabase where the app lives.** Open **Authentication → URL Configuration**:
    - Set **Site URL** to `https://koraiemm490-bit.github.io/Financial-tracker-/`.
    - Add the same address under **Redirect URLs**.

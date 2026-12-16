@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dEAdc43T4D7l37O2hBIQ/ixOrYqWDEARykugt4qf2PM=' 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-I5SaUk19qjNFNrz9wHLZcW5VSz4k5uZxBjC+JTIcURc=' 'sha256-Y/kGBHPU/0kb/9XPHPGQfqULw06zTQzU5HyechS2PRI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src https://hyjdrotsvvebffqfsted.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dEAdc43T4D7l37O2hBIQ/ixOrYqWDEARykugt4qf2PM=' 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=' 'sha256-Y2TYflJy2HRYYO8rWI7vvJ4XeRgCaPo9ybxyL69N4sg=' 'sha256-NMSCHQIc5CWORc0wB3Q71AyEn62JXKSBP325ON5cGhs='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src https://hyjdrotsvvebffqfsted.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="no-referrer" />
   <title>نبض المالية — ميزانيتك الشخصية بالجنيه المصري</title>
   <meta name="description" content="تطبيق شخصي لإدارة الميزانية بالجنيه المصري: متابعة المصروفات، المقارنة الشهرية، حاسبة الادخار والقروض، وخطة سداد الديون. بياناتك محفوظة في حسابك وتصل إليها من أي جهاز." />
@@ -2221,6 +2221,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       function classify(error, status) {
         const msg = String((error && error.message) || '');
         const code = String((error && error.code) || '');
+        // The database has not been updated with this version's supabase/schema.sql.
+        if (code === 'PGRST202' || /Could not find the function/i.test(msg)) return 'needs_update';
         for (let i = 0; i < KNOWN_ERRORS.length; i++) {
           if (msg.indexOf(KNOWN_ERRORS[i][0]) !== -1) return KNOWN_ERRORS[i][1];
         }
@@ -3212,7 +3214,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       let currentUserId = null;
       let currentWs = { kind: 'personal', id: null };
       let wsToken = 0; // changes whenever another budget is opened
-      let sharing = { budgets: [], invites: [], loaded: false };
+      let sharing = { budgets: [], invites: [], loaded: false, needsUpdate: false };
       let notifiedInvites = {};
       let cacheKey = null;
       let baseRevision = 0;
@@ -4052,6 +4054,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         const list = results[0];
         const invites = results[1];
         if (list.error) {
+          sharing.needsUpdate = list.error.kind === 'needs_update';
+          if (sharing.needsUpdate && isSharingDialogOpen()) renderSharingDialog();
           if (!sharing.loaded) {
             // Offline: use the list saved on this device.
             try {
@@ -4061,6 +4065,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           }
           return;
         }
+        sharing.needsUpdate = false;
         sharing.budgets = Array.isArray(list.data) ? list.data : [];
         if (!invites.error) sharing.invites = Array.isArray(invites.data) ? invites.data : [];
         sharing.loaded = true;
@@ -4206,7 +4211,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         email_not_confirmed: 'أكّد بريدك الإلكتروني أولاً، ثم اقبل الدعوة.',
         not_allowed: 'لم يعد هذا الإجراء متاحاً (ربما أُلغيت الدعوة أو تغيّرت العضوية).',
         owner_cannot_leave: 'صاحب الميزانية لا يستطيع مغادرتها، لكن يستطيع حذفها.',
-        invalid: 'البيانات غير صالحة.'
+        invalid: 'البيانات غير صالحة.',
+        needs_update: 'المشاركة غير مفعّلة بعد في قاعدة البيانات. على مسؤول التطبيق تشغيل الملف supabase/schema.sql في Supabase (SQL Editor ثم Run)، ثم إعادة تحميل الصفحة.'
       };
       function shareError(err) {
         return SHARE_ERRORS[err && err.kind] || 'تعذر إتمام العملية. حاول مرة أخرى.';
@@ -4268,6 +4274,13 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         body.textContent = '';
         body.appendChild(h('p', 'text-xs text-slate-400 leading-relaxed',
           'في الميزانية المشتركة يرى كل الأعضاء كل معاملاتها وديونها وإعداداتها ويعدّلونها، ويُسجَّل مع كل معاملة من دفعها. ميزانيتك الشخصية تبقى خاصة بك ولا يراها أحد. الحد الأقصى ' + MAX_SHARED_MEMBERS + ' أشخاص في الميزانية الواحدة.'));
+
+        if (sharing.needsUpdate) {
+          const warn = h('p', 'rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200 leading-relaxed', SHARE_ERRORS.needs_update);
+          warn.setAttribute('role', 'alert');
+          body.appendChild(warn);
+          return;
+        }
 
         // Invitations waiting for this person.
         if (sharing.invites.length) {
@@ -4461,8 +4474,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           if (res.error) return showToast(shareError(res.error), 'warn');
           storageRemove(wsCacheKey(currentWs));
           closeSharingDialog();
-          await refreshSharing();
+          // Leave the budget first, so the refreshed list does not look like lost access.
           await openWorkspace({ kind: 'personal', id: null }, {});
+          await refreshSharing();
           showToast('غادرت الميزانية المشتركة', 'ok');
         } else if (action === 'deleteBudget' && b) {
           const choice = await askConfirm({
@@ -4479,8 +4493,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           if (res.error) return showToast(shareError(res.error), 'warn');
           storageRemove(wsCacheKey(currentWs));
           closeSharingDialog();
-          await refreshSharing();
+          // Leave the budget first, so the refreshed list does not look like lost access.
           await openWorkspace({ kind: 'personal', id: null }, {});
+          await refreshSharing();
           showToast('حُذفت الميزانية المشتركة', 'ok');
         }
       }

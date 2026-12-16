@@ -90,6 +90,8 @@
       function classify(error, status) {
         const msg = String((error && error.message) || '');
         const code = String((error && error.code) || '');
+        // The database has not been updated with this version's supabase/schema.sql.
+        if (code === 'PGRST202' || /Could not find the function/i.test(msg)) return 'needs_update';
         for (let i = 0; i < KNOWN_ERRORS.length; i++) {
           if (msg.indexOf(KNOWN_ERRORS[i][0]) !== -1) return KNOWN_ERRORS[i][1];
         }

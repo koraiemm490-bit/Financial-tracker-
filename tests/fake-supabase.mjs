@@ -13,8 +13,10 @@ export const SUPABASE_URL = JSON.parse(readFileSync(join(root, 'supabase', 'conf
 const b64url = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');
 
 export class FakeSupabase {
-  constructor({ autoConfirm = true } = {}) {
+  // sharedMissing: the database was not updated with the shared-budget functions.
+  constructor({ autoConfirm = true, sharedMissing = false } = {}) {
     this.autoConfirm = autoConfirm;
+    this.sharedMissing = sharedMissing;
     this.users = new Map(); // id -> user
     this.tokens = new Map(); // access token -> user id
     this.refresh = new Map(); // refresh token -> user id
@@ -225,6 +227,9 @@ export class FakeSupabase {
         return reply(200, { id: target.id, disabled: target.disabled });
       }
       default:
+        if (this.sharedMissing) {
+          return reply(404, { code: 'PGRST202', details: 'Searched for the function public.' + fn, hint: null, message: 'Could not find the function public.' + fn + ' in the schema cache' });
+        }
         return this.sharedRpc(fn, args, me, requireActive, fail, reply);
     }
   }
